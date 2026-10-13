@@ -6,6 +6,13 @@ android {
     compileSdk = 36
     sourceSets["main"].java.srcDir("src/main/shared/kotlin")
     defaultConfig { testInstrumentationRunner = "com.federis.edge.sample.ShowcaseUiChecks"; applicationId = "com.federis.edge.sample"; minSdk = 26; targetSdk = 36; versionCode = 3; versionName = "0.3.0" }
+    buildTypes {
+        getByName("release") {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+        }
+    }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
 }
 kotlin { jvmToolchain(17) }

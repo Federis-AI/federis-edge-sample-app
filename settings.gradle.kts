@@ -1,6 +1,13 @@
 pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
-dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        exclusiveContent {
+            forRepository { maven { name = "BundledFederisSdk"; url = uri("sdk/maven"); metadataSources { gradleMetadata(); mavenPom() } } }
+            filter { includeGroup("com.federis.edge") }
+        }
+        google(); mavenCentral()
+    }
+}
 rootProject.name = "FederisEdgeSampleApp"
 include(":app", ":checks")
-// Defaults to the sibling SDK checkout. Override with -PfederisSdkDir=/path/to/packages/android.
-includeBuild(providers.gradleProperty("federisSdkDir").getOrElse("../federis_edge/packages/android"))

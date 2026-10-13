@@ -1,0 +1,116 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "com.federis.edge",
+    "module": "cloud",
+    "version": "0.1.0-dev",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "8.14.3"
+    }
+  },
+  "variants": [
+    {
+      "name": "apiElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.jvm.version": 17,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-api",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "com.federis.edge",
+          "module": "core",
+          "version": {
+            "requires": "0.1.0-dev"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.0"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "cloud-0.1.0-dev.jar",
+          "url": "cloud-0.1.0-dev.jar",
+          "size": 17195,
+          "sha512": "210bbf954df4e03321c11b999a42322326253e725a9bf5bd39d291e30c0f5a6750203a74129a8a945f7a4f44e849d74ecea8fc0974d434d59b8bed07f3b415d3",
+          "sha256": "38cf9b647f3c2a8063539f105785216952a8d048e4250db9f5e61fef65497857",
+          "sha1": "074b36903109d1899904755ed84f6c142ae6aedd",
+          "md5": "27b6840da8d0a2d66e0ab928eda575a0"
+        }
+      ]
+    },
+    {
+      "name": "runtimeElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.jvm.version": 17,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "com.federis.edge",
+          "module": "core",
+          "version": {
+            "requires": "0.1.0-dev"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.0"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "cloud-0.1.0-dev.jar",
+          "url": "cloud-0.1.0-dev.jar",
+          "size": 17195,
+          "sha512": "210bbf954df4e03321c11b999a42322326253e725a9bf5bd39d291e30c0f5a6750203a74129a8a945f7a4f44e849d74ecea8fc0974d434d59b8bed07f3b415d3",
+          "sha256": "38cf9b647f3c2a8063539f105785216952a8d048e4250db9f5e61fef65497857",
+          "sha1": "074b36903109d1899904755ed84f6c142ae6aedd",
+          "md5": "27b6840da8d0a2d66e0ab928eda575a0"
+        }
+      ]
+    },
+    {
+      "name": "sourcesElements",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "cloud-0.1.0-dev-sources.jar",
+          "url": "cloud-0.1.0-dev-sources.jar",
+          "size": 2949,
+          "sha512": "caadd0aaa790e8136404794396d56a1530607413e0b65f549061665d0877541c3446348724cf1c30407e657421b2b8513932bf01701728ada9ad98e3f8ca8fc2",
+          "sha256": "33cac3ae3d72a0eadc1498cbce11d3478d41be39920efa5019de11effbb1d020",
+          "sha1": "11450561a6255295dda2046d7fa9da18aece303f",
+          "md5": "6703735794e592fc70ed4f112becf39a"
+        }
+      ]
+    }
+  ]
+}

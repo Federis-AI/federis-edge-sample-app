@@ -1,0 +1,117 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "com.federis.edge",
+    "module": "litert",
+    "version": "0.1.0-litert0.18.0-dev",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "8.14.3"
+    }
+  },
+  "variants": [
+    {
+      "name": "releaseVariantReleaseApiPublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-api"
+      },
+      "dependencies": [
+        {
+          "group": "com.federis.edge",
+          "module": "core",
+          "version": {
+            "requires": "0.1.0-dev"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.0"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "litert-0.1.0-litert0.18.0-dev.aar",
+          "url": "litert-0.1.0-litert0.18.0-dev.aar",
+          "size": 16170,
+          "sha512": "baf080e6f2a29fdd9a007db02371815678cf0ac3eb2f63413697bd8afa9b7562211dca3616366ae455f1f7adf62ab54c95c1ada39c58ad33e82c2b2535ed8370",
+          "sha256": "8e90ab33e33860f75acf3ef63c36030319e1d5d6cac9dfd7ae5c9eb4fabae0c3",
+          "sha1": "d74f1b148484c536480dbf932d63fc30a5c90579",
+          "md5": "abecf653d40e43d862185c14dfad6f15"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseRuntimePublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-runtime"
+      },
+      "dependencies": [
+        {
+          "group": "com.google.ai.edge.litertlm",
+          "module": "litertlm-android",
+          "version": {
+            "requires": "0.18.0"
+          }
+        },
+        {
+          "group": "com.federis.edge",
+          "module": "core",
+          "version": {
+            "requires": "0.1.0-dev"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.0"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "litert-0.1.0-litert0.18.0-dev.aar",
+          "url": "litert-0.1.0-litert0.18.0-dev.aar",
+          "size": 16170,
+          "sha512": "baf080e6f2a29fdd9a007db02371815678cf0ac3eb2f63413697bd8afa9b7562211dca3616366ae455f1f7adf62ab54c95c1ada39c58ad33e82c2b2535ed8370",
+          "sha256": "8e90ab33e33860f75acf3ef63c36030319e1d5d6cac9dfd7ae5c9eb4fabae0c3",
+          "sha1": "d74f1b148484c536480dbf932d63fc30a5c90579",
+          "md5": "abecf653d40e43d862185c14dfad6f15"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseSourcePublication",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "litert-0.1.0-litert0.18.0-dev-sources.jar",
+          "url": "litert-0.1.0-litert0.18.0-dev-sources.jar",
+          "size": 2057,
+          "sha512": "bf9044925f4f822e05788064bad5a2bd3e9ad80d76e50791850c66c28a571a3341aafb08689931881b68f334e547acde07953c9643d3bed5b33ba2ebe86fb344",
+          "sha256": "7e0d6ded0991c4665f2b54a0cb88c578bd9c793ba0e425547da5fa9080aad83c",
+          "sha1": "75410f82db89b3f01dd73a83cca18565285f3e89",
+          "md5": "02f41306c1b4a1e72a0b524b064d0b03"
+        }
+      ]
+    }
+  ]
+}

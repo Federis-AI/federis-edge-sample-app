@@ -58,4 +58,19 @@ ai_code/
     docs/licenses/             sample runtime dependency inventory/exceptions
 ```
 
-The SDK is resolved through a composite build, not copied into the app. Defaults to `../federis_edge/packages/android`; override with `-PfederisSdkDir=/absolute/path/to/packages/android`. The sample APK paths are `app/build/outputs/apk/mlkit/debug/app-mlkit-debug.apk` and `app/build/outputs/apk/offline/debug/app-offline-debug.apk`. Package identity and version remain `com.federis.edge.sample` / 0.3.0, so installing an update preserves imported models and app data. A local Git repository tracks this project; no remote is configured yet.
+The packaged SDK lives in this app’s `sdk/` folder and is resolved through its local Maven repository, with dependency metadata and SHA-256 checks. No SDK source checkout is needed to build. The sample APK paths are `app/build/outputs/apk/mlkit/debug/app-mlkit-debug.apk` and `app/build/outputs/apk/offline/debug/app-offline-debug.apk`. Package identity and version remain `com.federis.edge.sample` / 0.3.0, so installing an update preserves imported models and app data. A local Git repository tracks this project; no remote is configured yet.
+
+## Packaged SDK
+
+`./gradlew verifySample` verifies the SDK checksum inventory, runs 24 app checks against the binary core, builds debug/native-test APKs and minified release APKs for both flavors, and runs lint. The optional LiteRT AAR carries JNI/reflection consumer rules. R8 9.5.23 is pinned as a build tool to support Kotlin 2.4 metadata. Release APKs are unsigned development validation outputs; device tests and native redistribution license review are separate.
+
+To update the bundle from the SDK source checkout:
+
+```sh
+cd ../federis_edge
+python3 scripts/package_android_sdk.py --destination ../federis_edge_sample_app/sdk
+cd ../federis_edge_sample_app
+./gradlew --refresh-dependencies verifySample
+```
+
+The source checkout is needed only for this explicit update step, not for ordinary app builds.

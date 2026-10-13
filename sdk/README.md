@@ -1,0 +1,5 @@
+# Federis Edge Android development SDK bundle
+
+Versioned core/cloud JARs and platform/LiteRT AARs with Maven POM/Gradle metadata and source archives. This is a local integration bundle, not a production or redistribution-cleared release. SDK release license remains unselected; optional native runtime exceptions are documented. No model weights, credentials, audit data or vendor runtime binaries are included. Kotlin 2.4 artifacts require compatible D8/R8 (R8 >= 9.1.29); the sample pins 9.5.23 with AGP 8.13.0. See https://developer.android.com/build/kotlin-support . Third-party dependencies resolve from Google Maven/Maven Central.
+
+Use an exclusive Maven repository for com.federis.edge at sdk/maven. Add platform:0.1.0-dev; add litert:0.1.0-litert0.18.0-dev only for local inference. Core/coroutines/Kotlin dependencies are resolved via metadata. SHA-256 manifest pins this exact package. The host retains responsibility for signed production policies, authenticated context, runtime/model licensing and device validation.
