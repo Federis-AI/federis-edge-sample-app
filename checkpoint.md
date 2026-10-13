@@ -2,14 +2,6 @@
 
 ## Active Work
 
-### 2026-10-13 — GitHub organisation delivery
-- Owner: Codex GitHub delivery
-- Goal: Push current sample app code to Federis-AI organisation, excluding models, local secrets and generated APKs.
-- Status: Private Federis-AI/federis-edge-sample-app created; committing validated current source and packaged SDK bundle.
-- Files touched: checkpoint.md.
-- Verification: verifySample passed 39 application checks, both flavor debug/native-test/minified release builds, lint, SDK checksums and dependency gates. Tracked/new payload scan found no potential secret files or files above 50MB. Models, local credentials and APKs excluded. Remote push pending.
-- Blockers: None; private repository.
-
 
 ### 2026-10-13 — Local image-generation benchmark
 - Owner: Codex image adapter
@@ -28,6 +20,16 @@
 - Blockers: Keep app foreground with stable USB connection to complete device inference. Foreground runner was superseded by call screen and returned Process crashed without meme output. Main automatic-loading update is installed. Device E4B first governed completion passed (22.6 s), but process exited during subsequent inference. Imported E2B is actually duplicate E4B by fingerprint; genuine E2B/E4B files found in device Downloads. Android SAF grant required for app discovery of other-app downloads. No meme device success claim yet.
 
 ## Completed Work
+
+### 2026-10-13 — GitHub organisation delivery
+- Owner: Codex GitHub delivery
+- Goal: Push current sample app code to Federis-AI organisation, excluding models, local secrets and generated APKs.
+- Status: Completed; current source and packaged SDK pushed to private https://github.com/Federis-AI/federis-edge-sample-app on main.
+- Files touched: checkpoint.md.
+- Verification: verifySample passed 39 application checks, both flavor debug/native-test/minified release builds, lint, SDK checksums and dependency gates. Tracked/new payload scan found no potential secret files or files above 50MB. Models, local credentials and APKs excluded. Code commit eb84c23 pushed successfully; origin/main tracking configured.
+- Blockers: None; private repository.
+
+
 
 ### 2026-10-13 — Diagnose Hugging Face access
 - Owner: Codex catalog connectivity
