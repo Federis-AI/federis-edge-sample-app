@@ -1,0 +1,116 @@
+<resources>
+  <string name="app_name">Federis Edge Showcase</string>
+  <string name="initializing">INITIALIZING SECURE STORAGE</string>
+  <string name="ready">READY · OFFLINE</string>
+  <string name="init_denied">SDK initialization unavailable</string>
+  <string name="init_help">Check device time, secure storage and battery availability, then retry. Execution remains blocked until initialization succeeds.</string>
+  <string name="retry">Retry initialization</string>
+  <string name="footer">Federis AI · federis.in\nUser-loaded local model. Real SDK governance. No cloud fallback.</string>
+  <string name="demo_badge">GOVERNED ON-DEVICE INFERENCE</string>
+  <string name="play_title">See governance in action.</string>
+  <string name="play_intro">Choose an example, edit its request and run the SDK. See what reaches the model and what is allowed back to the app.</string>
+  <string name="choose_scenario">Choose an SDK example</string>
+  <string name="prompt_label">Request text</string>
+  <string name="prompt_hint">Enter a request for the loaded local model</string>
+  <string name="purpose_label">Purpose</string>
+  <string name="classification_label">Classification</string>
+  <string name="run_scenario">Run through Federis Edge</string>
+  <string name="running">Running governed request…</string>
+  <string name="evaluate_only">Check only · no model execution</string>
+  <string name="advisory_title">Advisory preflight</string>
+  <string name="advisory_allowed">Preflight permits this request. Generate will repeat every check; this decision is not an execution token.</string>
+  <string name="advisory_denied">Preflight denies this request: %1$s</string>
+  <string name="advisory_calls">Model calls during evaluation: %1$d</string>
+  <string name="cancel">Cancel local execution</string>
+  <string name="approved">Approved for delivery</string>
+  <string name="denied">Request denied</string>
+  <string name="denied_before_model">The SDK prevented execution. The local adapter received no call.</string>
+  <string name="denied_after_model">The adapter ran, but no unapproved completion was delivered to the app.</string>
+  <string name="receipt">Model calls: %1$d · Elapsed: %2$d ms\nPolicy revision: %3$d\nRequest: %4$s</string>
+  <string name="governed_input">Transformed input received by the adapter</string>
+  <string name="flow_title">The governed path</string>
+  <string name="flow_body">Request → policy and input guards → preflight audit → local adapter → output guards → terminal audit → approved text. A failure stops execution or delivery at its required stage.</string>
+  <string name="policy_title">Change the rules.</string>
+  <string name="policy_intro">Apply a signed policy update, then run the Support example again. Restrictions take effect through the SDK.</string>
+  <string name="policy_receipt">Signed revision: %1$d\nExpires: %2$s</string>
+  <string name="policy_permissions">Purposes: %1$s\nClassifications: %2$s</string>
+  <string name="policy_limits">Input bytes: %1$d · Output bytes: %2$d\nOutput token budget: %3$d · Deadline: %4$d ms\nOne active request at a time.</string>
+  <string name="offline_description">Runtime configuration permits only the local route. Cloud remains blocked even if the signed policy could permit it.</string>
+  <string name="restrict_policy">Restrict the Support purpose</string>
+  <string name="restore_policy">Restore the Support purpose</string>
+  <string name="policy_tests">Try policy integrity checks</string>
+  <string name="test_rollback">Attempt an older policy</string>
+  <string name="test_signature">Attempt a modified signature</string>
+  <string name="test_expiry">Attempt an expired policy</string>
+  <string name="policy_updated">Signed policy activated: revision %1$d. Try the Support example to see its effect.</string>
+  <string name="policy_rejected">Update rejected: %1$s\nActive revision preserved: %2$d</string>
+  <string name="policy_demo_boundary">This showcase signs demonstration policies on the device and uses app-asserted context. Production apps pin an external policy authority and supply authenticated claims. Literal demo rules do not imply universal content safety.</string>
+  <string name="audit_title">Inspect the evidence.</string>
+  <string name="audit_intro">Audit records contain request IDs, decisions, provider/model identity, policy revision and timing. Prompts, responses and credentials are excluded. Storage is encrypted through Android Keystore.</string>
+  <string name="export">View audit metadata · I consent</string>
+  <string name="audit_hidden">Tap the consent button to load records. Metadata stays on this device.</string>
+  <string name="audit_count">Stored event count: %1$d · Showing up to 12 recent requests</string>
+  <string name="no_audit">No audit records. Run an example to create them.</string>
+  <string name="audit_incomplete">Preflight only · no terminal acknowledgement</string>
+  <string name="audit_heading">%1$s · %2$s</string>
+  <string name="audit_stage">%1$s → %2$s · %3$d ms</string>
+  <string name="audit_metadata">%1$s / %2$s\nPolicy %3$d\n%4$s</string>
+  <string name="clear_audit">Delete stored demo audit metadata</string>
+  <string name="clear_title">Delete audit metadata?</string>
+  <string name="clear_body">This removes all stored showcase audit records on this device. It does not reset policy rollback protection. This action cannot be undone.</string>
+  <string name="clear_confirm">Delete records</string>
+  <string name="integration_title">One governed interface.</string>
+  <string name="integration_intro">These are the SDK calls behind the showcase. Host adapters supply model execution; Federis Edge owns authorization, guards, routing and audit.</string>
+  <string name="code_generate_title">Generate a buffered completion</string>
+  <string name="code_generate" formatted="false">val result = sdk.generate(\n  Request(prompt, \"assistant\", \"public\")\n)\nval message = when (result) {\n  is Completion.Approved -> result.text\n  is Completion.Denied -> result.reason.name\n}\nstatus.text = message</string>
+  <string name="code_evaluate_title">Check a request without inference</string>
+  <string name="code_evaluate" formatted="false">val decision = sdk.evaluate(request)\n// Advisory: generate repeats every check.</string>
+  <string name="code_policy_title">Activate a signed policy</string>
+  <string name="code_policy" formatted="false">val bundle = SignedPolicyBundleCodec.decode(bytes)\nsdk.updatePolicy(bundle)\n// Invalid signature, expiry or rollback denies.</string>
+  <string name="code_audit_title">Read metadata with explicit consent</string>
+  <string name="code_audit" formatted="false">val events = sdk.exportAudit(consent = true)\n// No prompts, responses or provider secrets.</string>
+  <string name="code_close_title">Release the SDK at lifecycle teardown</string>
+  <string name="code_close" formatted="false">sdk.close()\n// Cancels owned work and closes audit storage.</string>
+  <string name="source_title">Runnable integration source</string>
+  <string name="source_description">ShowcaseAndroidFactory wires Keystore-backed policy verification, encrypted audit, guards, context and HostLocalProvider. ShowcaseController calls generate, updatePolicy and exportAudit. The source is part of the Federis-AI/federis-edge repository.</string>
+  <string name="operation_failed">The showcase action failed. No unapproved output is shown. Check SDK initialization and storage.</string>
+  <string-array name="tabs"><item>Try SDK</item><item>Policy</item><item>Audit</item><item>Integration</item><item>Models</item></string-array>
+  <string-array name="scenario_names">
+    <item>Approved completion</item><item>Input guard blocks</item><item>Email redaction</item><item>Output guard blocks</item><item>Purpose denied</item><item>Classification denied</item><item>Cloud blocked offline</item><item>Deadline exceeded</item><item>Cooperative cancellation</item><item>Preflight audit failure</item><item>Terminal audit failure</item><item>Input guard failure</item><item>Support purpose</item>
+  </string-array>
+  <string-array name="scenario_descriptions">
+    <item>A permitted request reaches the loaded device model. Approved text appears only after guards and audit succeed.</item>
+    <item>A selected literal rule blocks demo-block-input before any adapter call.</item>
+    <item>The sample rule replaces alice@example.com. All mandatory input guards are then checked again before execution.</item>
+    <item>Ask the real model to return demo-restricted-output. If its output contains that literal, the output guard denies delivery. Model compliance is not deterministic.</item>
+    <item>Marketing is outside the policy purpose allowlist. The adapter is not called.</item>
+    <item>Confidential is outside the allowed data classifications. The adapter is not called.</item>
+    <item>A cloud route is explicitly requested, but offline runtime configuration denies it without any model or network call.</item>
+    <item>Real model execution has a 120-second deadline. This preset no longer injects a delay; actual latency determines whether it times out. You can also press Cancel.</item>
+    <item>The host runtime cooperatively cancels after 250 ms. No completion is delivered.</item>
+    <item>A sample audit gate fails the preflight write. The real SDK denies inference.</item>
+    <item>A sample audit gate fails the terminal write after execution. The real SDK suppresses the completion.</item>
+    <item>A mandatory input guard deliberately fails. The SDK denies rather than skipping it.</item>
+    <item>This request is allowed initially. Restrict Support on the Policy tab, then repeat it to demonstrate a live signed-policy change.</item>
+  </string-array>
+
+  <string name="models_title">Choose your on-device model.</string>
+  <string name="models_intro">Import a Gemma 4 E2B or E4B .litertlm file you obtained separately. Load explicitly on CPU or GPU. No weights are bundled; no automatic download or fallback. Models must be loaded again after restarting the app.</string>
+  <string name="use_gpu">Use GPU (device and model must support it)</string>
+  <string name="imported_model">Imported: %1$d MiB
+SHA-256: %2$s</string>
+  <string name="import_model">Import local model file</string>
+  <string name="select_file">Select file</string>
+  <string name="load_model">Load selected Gemma model</string>
+  <string name="remove_model">Delete imported file</string>
+  <string name="unload_model">Unload active model</string>
+  <string name="cancel_loading">Cancel model operation</string>
+  <string name="model_identity_notice">Select the matching Gemma 4 instruction-tuned LiteRT-LM model. GGUF, safetensors and older .task files are incompatible. The E2B/E4B label is your assertion; the import fingerprint detects later changes but does not prove origin. Confirm you have reviewed the exact model license. Import copies a large file into app-private storage.</string>
+  <string name="nano_title">ML Kit · Gemini Nano</string>
+  <string name="nano_privacy">Optional ML Kit variant only. Enabling creates a Google client and checks AICore availability. Inference runs on-device; Google services may download configuration and report usage metrics under Google terms. The offline APK excludes ML Kit. Device support is checked at runtime; no automatic fallback.</string>
+  <string name="check_nano">Check ML Kit availability</string>
+  <string name="enable_nano">Enable and check</string>
+  <string name="download_nano">Download Gemini Nano</string>
+  <string name="load_nano">Use available Gemini Nano</string>
+  <string name="nano_download_notice">Authorize Google AICore model provisioning using the network. This separate setup step may download large files. Requests are not sent to a cloud model. Inference remains blocked until the model reports available.</string>
+</resources>

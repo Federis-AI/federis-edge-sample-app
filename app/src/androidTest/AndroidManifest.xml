@@ -1,0 +1,3 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <instrumentation android:name="com.federis.edge.sample.DeviceInferenceChecks" android:targetPackage="com.federis.edge.sample" android:functionalTest="false" android:handleProfiling="false"/>
+</manifest>

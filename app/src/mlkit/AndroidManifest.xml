@@ -1,0 +1,9 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <application>
+        <!-- Initialize ML Kit only after explicit enablement in Models. -->
+        <provider android:name="com.google.mlkit.common.internal.MlKitInitProvider" tools:node="remove"/>
+        <!-- The native Activity does not need automatic Emoji/ProcessLifecycle initialization. -->
+        <provider android:name="androidx.startup.InitializationProvider" tools:node="remove" tools:ignore="MissingClass"/>
+    </application>
+</manifest>
