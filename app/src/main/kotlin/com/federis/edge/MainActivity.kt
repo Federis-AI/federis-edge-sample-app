@@ -22,6 +22,12 @@ class MainActivity : Activity() {
     private lateinit var scroll: ScrollView
     private lateinit var body: LinearLayout
     private lateinit var status: TextView
+    private var memeIdea = "When the meeting could have been an email"
+    private var memeTemplate = 0
+    private var memeCaptions: MemeCaptions? = null
+    private var memeMessage: String? = null
+    private var pendingMemeExport: MemeCaptions? = null
+    private var pendingMemeTemplate = 0
     private var page = 4
     private val probe = RuntimeProbe()
     private val runtimes = DeviceRuntimeRegistry(probe)
@@ -41,8 +47,17 @@ class MainActivity : Activity() {
     private var advisory: ShowcaseEvaluation? = null
     private var records: List<AuditEvent>? = null
     private var policyMessage: String? = null
+    private val editorValues = linkedMapOf<String, String>()
+    private val editorRules = mutableListOf<EditorGuard>()
+    private var editorMessage: String? = null
+    private var editorTarget = GuardTarget.INPUT
+    private var editorKind = 0
+    private var editorIgnoreCase = true
+    private var autoLoadAfterImport = false
     private var busy = false
     private var unavailable = false
+    private lateinit var catalogScreen: ModelCatalogScreen
+    private var catalogIdentity: String? = null
     private val ink = Color.rgb(23, 60, 103)
     private val muted = Color.rgb(83, 101, 119)
     private val accent = Color.rgb(0, 119, 103)
@@ -51,6 +66,38 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         modelFiles = ModelFiles(applicationContext)
+        catalogScreen = ModelCatalogScreen(this, { ui { render() } }, { operation -> modelAction(operation) }, { downloaded, backend ->
+            runtimes.unload()
+            val device = com.federis.edge.android.AndroidDeviceProfiler.inspect(applicationContext)
+            var owned: LoadedDeviceRuntime? = null
+            try {
+                val configured = catalogScreen.provisioner.configureModel(downloaded, device,
+                    com.federis.edge.catalog.RuntimeSupport.LITERT_TEXT, backend, com.federis.edge.catalog.LocalModelLoader { config ->
+                        val delegate = LiteRtLoadedRuntime(com.federis.edge.litert.LiteRtRuntime.load(config.file.absolutePath,
+                            java.io.File(cacheDir, "hf-${config.artifact.sha256.take(12)}").apply { mkdirs() }.absolutePath,
+                            config.backend == com.federis.edge.catalog.Accelerator.GPU))
+                        object : LoadedDeviceRuntime {
+                            override suspend fun generate(input: String, limits: Limits, output: OutputSink): Int {
+                                probe.calls.incrementAndGet(); probe.lastInput = input
+                                return delegate.generate(input, limits, output)
+                            }
+                            override suspend fun close() = delegate.close()
+                        }.also { owned = it }
+                    })
+                controller!!.configureCatalogProvider(configured.provider)
+                runtimes.activate(DeviceModel.CATALOG, owned!!); owned = null
+                catalogIdentity = downloaded.artifact.identity
+                controller!!.selectRoute("catalog")
+                modelMessage = "Loaded · ${downloaded.artifact.repository} · $backend"
+                ui { status.text = modelMessage }
+            } finally { withContext(NonCancellable) { owned?.close() } }
+        }, { identity -> runtimes.selected == DeviceModel.CATALOG && catalogIdentity == identity }, { modelJob?.cancel() })
+        memeIdea = savedInstanceState?.getString("memeIdea") ?: memeIdea
+        memeTemplate = savedInstanceState?.getInt("memeTemplate") ?: 0
+        pendingMemeTemplate = savedInstanceState?.getInt("pendingMemeTemplate") ?: 0
+        val exportTop = savedInstanceState?.getString("exportTop")
+        val exportBottom = savedInstanceState?.getString("exportBottom")
+        if (exportTop != null && exportBottom != null) pendingMemeExport = MemeCaptions(exportTop, exportBottom)
         modelChoice = savedInstanceState?.getString("modelChoice")?.let { runCatching { DeviceModel.valueOf(it) }.getOrNull() }?.takeIf { it != DeviceModel.NANO } ?: DeviceModel.E2B
         importingModel = savedInstanceState?.getString("importingModel")?.let { runCatching { DeviceModel.valueOf(it) }.getOrNull() }
         useGpu = savedInstanceState?.getBoolean("useGpu") ?: false
@@ -94,7 +141,7 @@ class MainActivity : Activity() {
                 val created = ShowcaseAndroidFactory.create(applicationContext, runtimes, probe)
                 if (!isActive) { created.close(); return@launch }
                 controller = created
-                ui { status.setText(R.string.ready); render() }
+                ui { status.setText(R.string.ready); render(); if (!intent.getBooleanExtra("skipAutoLoad", false)) autoLoadModels() }
             } catch (e: CancellationException) { throw e }
             catch (_: Exception) { ui { unavailable = true; status.setText(R.string.init_denied); render() } }
         }
@@ -106,13 +153,14 @@ class MainActivity : Activity() {
             card.addView(label(getString(R.string.init_help), 14f, muted))
             card.addView(action(R.string.retry, enabled = true) { initialize() }); return
         }
-        when (page) { 0 -> playground(); 1 -> policy(); 2 -> audit(); 3 -> integration(); else -> settings() }
+        when (page) { 0 -> playground(); 1 -> policy(); 2 -> audit(); 3 -> integration(); 5 -> memes(); 6 -> governanceEditor(); 7 -> catalogScreen.render(body, busy) { page = 4; render() }; else -> settings() }
         body.addView(label(getString(R.string.footer), 11f, muted).apply { setPadding(dp(4), dp(16), dp(4), 0) })
     }
     private fun settings() {
         val local = card()
         local.addView(label(getString(R.string.models_title), 25f, ink, true))
         local.addView(label(getString(R.string.models_intro), 14f, muted))
+        local.addView(action(R.string.open_model_catalog) { page = 7; render(); scroll.smoothScrollTo(0, 0) })
         val choice = Spinner(this).apply {
             adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, listOf("Gemma 4 E2B", "Gemma 4 E4B"))
             setSelection(if (modelChoice == DeviceModel.E4B) 1 else 0); isEnabled = !busy
@@ -133,6 +181,13 @@ class MainActivity : Activity() {
             local.addView(label(getString(R.string.imported_model, it.bytes / 1_048_576, it.sha256), 11f, muted).apply { setTextIsSelectable(true) })
         }
         local.addView(label(modelMessage, 13f, ink))
+        local.addView(label(getString(R.string.model_folder_notice), 12f, muted))
+        local.addView(action(R.string.model_folder) {
+            @Suppress("DEPRECATION")
+            startActivityForResult(android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
+                addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+            }, 202)
+        })
         local.addView(action(R.string.import_model) {
             AlertDialog.Builder(this).setTitle(R.string.import_model).setMessage(R.string.model_identity_notice)
                 .setPositiveButton(R.string.select_file) { _, _ ->
@@ -140,7 +195,9 @@ class MainActivity : Activity() {
                     @Suppress("DEPRECATION")
                     startActivityForResult(android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT).apply {
                         type = "*/*"; addCategory(android.content.Intent.CATEGORY_OPENABLE)
-                        putExtra(android.content.Intent.EXTRA_LOCAL_ONLY, true)
+                        addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        putExtra(android.provider.DocumentsContract.EXTRA_INITIAL_URI,
+                            android.net.Uri.parse("content://com.android.externalstorage.documents/document/primary%3ADownload"))
                     }, 200)
                 }.setNegativeButton(android.R.string.cancel, null).show()
         })
@@ -180,6 +237,45 @@ class MainActivity : Activity() {
             modelAction { runtimes.unload(); activate(DeviceModel.NANO, nano!!.load()) }
         })
     }
+    private fun autoLoadModels() {
+        modelAction {
+            try {
+                for ((model, uri) in modelFiles.discover()) {
+                    if (modelFiles.current(model) == null) {
+                        modelMessage = "Importing discovered ${model.modelId}…"; ui { render() }
+                        modelFiles.import(model, uri) { }
+                    }
+                }
+            } catch (e: CancellationException) { throw e }
+            catch (_: Exception) { modelMessage = "Model folder access unavailable. Select the folder again." }
+            for (model in listOf(DeviceModel.E2B, DeviceModel.E4B)) {
+                val file = modelFiles.current(model) ?: continue
+                val memory = android.app.ActivityManager.MemoryInfo()
+                getSystemService(android.app.ActivityManager::class.java).getMemoryInfo(memory)
+                if (!AutoModelSelection.fits(file.bytes, memory.availMem, memory.lowMemory)) {
+                    modelMessage = "Skipping ${model.modelId}: insufficient available memory with safety reserve."
+                    continue
+                }
+                try {
+                    val verified = modelFiles.verify(model)
+                    val cache = java.io.File(cacheDir, "litert-${model.name}-${verified.sha256.take(12)}").apply { mkdirs() }
+                    modelMessage = "Automatically loading ${model.modelId} on CPU…"; ui { render() }
+                    activate(model, LiteRtLoadedRuntime(com.federis.edge.litert.LiteRtRuntime.load(verified.file.absolutePath, cache.absolutePath, false)))
+                    modelChoice = model
+                    return@modelAction
+                } catch (e: CancellationException) { throw e }
+                catch (_: Exception) { modelMessage = "Local model could not load; checking the next available model." }
+            }
+            if (NanoFactory.included) {
+                if (nano == null) nano = NanoFactory.create(applicationContext)
+                nanoMessage = withTimeout(30_000) { nano!!.status() }
+                if (nanoMessage.startsWith("Available")) {
+                    activate(DeviceModel.NANO, nano!!.load()); return@modelAction
+                }
+            }
+            modelMessage = "No model could be loaded automatically. Import a compatible model or check ML Kit availability."
+        }
+    }
     private suspend fun activate(model: DeviceModel, loaded: LoadedDeviceRuntime) {
         try { currentCoroutineContext().ensureActive(); runtimes.activate(model, loaded) }
         catch (e: Throwable) { withContext(NonCancellable) { loaded.close() }; throw e }
@@ -193,12 +289,38 @@ class MainActivity : Activity() {
             try { operation() }
             catch (_: CancellationException) { modelMessage = "Operation cancelled" }
             catch (_: Exception) { modelMessage = "Model operation failed. Check model format, storage, device support and memory. No fallback was used." }
-            finally { ui { busy = false; modelJob = null; render() } }
+            finally { ui { busy = false; modelJob = null; render(); if (autoLoadAfterImport) { autoLoadAfterImport = false; autoLoadModels() } } }
         }
     }
     @Deprecated("Android Activity file picker callback")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == 202) {
+            if (resultCode == RESULT_OK) data?.data?.let { uri ->
+                try { modelFiles.rememberDirectory(uri); autoLoadModels() }
+                catch (_: Exception) { modelMessage = "Folder permission unavailable. Try importing an individual model file."; render() }
+            }
+            return
+        }
+        if (requestCode == 201) {
+            val captions = pendingMemeExport
+            pendingMemeExport = null
+            if (resultCode == RESULT_OK && captions != null) data?.data?.let { uri ->
+                val template = pendingMemeTemplate
+                perform(requireController = false) {
+                    withContext(Dispatchers.IO) {
+                        val bitmap = MemeRenderer.render(captions, template)
+                        try {
+                            contentResolver.openOutputStream(uri, "wt")?.use { stream ->
+                                check(bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, stream))
+                            } ?: error("Cannot open selected destination")
+                        } finally { bitmap.recycle() }
+                    }
+                    ui { memeMessage = getString(R.string.meme_saved) }
+                }
+            }
+            return
+        }
         if (requestCode == 200 && resultCode == RESULT_OK) data?.data?.let { uri ->
             val selected = importingModel ?: modelChoice
             importingModel = null
@@ -208,7 +330,8 @@ class MainActivity : Activity() {
                 modelFiles.import(selected, uri) { bytes ->
                     if (bytes - last >= 32L * 1_048_576) { last = bytes; ui { modelMessage = "Importing ${bytes / 1_048_576} MiB…"; render() } }
                 }
-                modelMessage = "Imported ${selected.modelId}. Tap Load to validate the LiteRT-LM file and initialize inference."
+                modelMessage = "Imported ${selected.modelId}. Checking automatic loading…"
+                ui { autoLoadAfterImport = true }
             }
         }
     }
@@ -287,10 +410,81 @@ class MainActivity : Activity() {
         }
         val flow = card(); flow.addView(label(getString(R.string.flow_title), 14f, ink, true)); flow.addView(label(getString(R.string.flow_body), 13f, muted))
     }
+    private fun memes() {
+        val editor = card()
+        editor.addView(label(getString(R.string.meme_title), 25f, ink, true))
+        editor.addView(label(getString(R.string.meme_intro), 14f, muted))
+        if (runtimes.selected == null) editor.addView(label(getString(R.string.meme_load_first), 14f, accent))
+        val idea = EditText(this).apply {
+            hint = getString(R.string.meme_hint); setText(memeIdea); minLines = 2; maxLines = 6
+            filters = arrayOf(android.text.InputFilter.LengthFilter(MemeCreator.MAX_IDEA_BYTES))
+            isEnabled = !busy
+            addTextChangedListener(object : android.text.TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) { memeIdea = s.toString() }
+                override fun afterTextChanged(s: android.text.Editable?) = Unit
+            })
+        }
+        editor.addView(idea)
+        val templates = Spinner(this).apply {
+            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, resources.getStringArray(R.array.meme_templates))
+            setSelection(memeTemplate); isEnabled = !busy
+            onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+                override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+                override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                    if (memeTemplate != position) { memeTemplate = position; render() }
+                }
+            }
+        }
+        editor.addView(templates)
+        editor.addView(action(R.string.meme_generate, enabled = !busy && controller != null && runtimes.selected != null) {
+            val value = memeIdea.trim()
+            memeCaptions = null; memeMessage = null
+            if (value.isBlank() || value.toByteArray(Charsets.UTF_8).size > MemeCreator.MAX_IDEA_BYTES) {
+                memeMessage = getString(R.string.meme_invalid_idea); render()
+            } else perform {
+                val result = MemeCreator.create(controller!!, value)
+                ui {
+                    when (result) {
+                        is MemeResult.Ready -> memeCaptions = result.captions
+                        is MemeResult.Denied -> memeMessage = getString(R.string.meme_denied, result.reason)
+                        MemeResult.InvalidFormat -> memeMessage = getString(R.string.meme_invalid_output)
+                    }
+                }
+            }
+        })
+        if (busy) editor.addView(action(R.string.cancel, enabled = true, secondary = true) { controller?.cancel() })
+        memeMessage?.let { editor.addView(label(it, 14f, accent)) }
+        memeCaptions?.let { captions ->
+            val preview = card()
+            preview.addView(ImageView(this).apply {
+                setImageBitmap(MemeRenderer.render(captions, memeTemplate)); adjustViewBounds = true
+                contentDescription = "${captions.top}. ${captions.bottom}"
+            }, LinearLayout.LayoutParams(-1, -2))
+            preview.addView(action(R.string.meme_save) {
+                pendingMemeExport = captions; pendingMemeTemplate = memeTemplate
+                @Suppress("DEPRECATION")
+                startActivityForResult(android.content.Intent(android.content.Intent.ACTION_CREATE_DOCUMENT).apply {
+                    addCategory(android.content.Intent.CATEGORY_OPENABLE); type = "image/png"
+                    putExtra(android.content.Intent.EXTRA_TITLE, "federis-meme.png")
+                }, 201)
+            })
+        }
+    }
     private fun policy() {
         val intro = card(); intro.addView(label(getString(R.string.policy_title), 25f, ink, true)); intro.addView(label(getString(R.string.policy_intro), 14f, muted))
         val current = controller?.currentPolicy()
         if (current == null) { intro.addView(label(getString(R.string.initializing), 14f, muted)); return }
+        intro.addView(action(R.string.authoring_open) {
+            if (editorValues.isEmpty()) {
+                val draft = PolicyEditorDraft.from(current)
+                editorValues.putAll(mapOf("purposes" to draft.purposes.joinToString(","), "classes" to draft.classifications.joinToString(","),
+                    "routes" to draft.routeIds.joinToString(","), "input" to draft.maxInputBytes.toString(), "output" to draft.maxOutputBytes.toString(),
+                    "tokens" to draft.maxOutputTokens.toString(), "timeout" to (draft.timeoutMs / 1000).toString(), "lifetime" to "60", "battery" to draft.minBatteryPercent.toString()))
+                editorRules.addAll(controller!!.currentAuthoredGuards())
+            }
+            page = 6; render(); scroll.smoothScrollTo(0, 0)
+        })
         val details = card()
         details.addView(label(getString(R.string.policy_receipt, current.revision, DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(current.expiresAtMillis))), 13f, ink, true))
         details.addView(label(getString(R.string.policy_permissions, current.purposes.joinToString(), current.classifications.joinToString()), 14f, muted))
@@ -313,6 +507,121 @@ class MainActivity : Activity() {
         policyMessage?.let { tests.addView(label(it, 14f, accent, true)) }
         val explanation = card(); explanation.addView(label(getString(R.string.policy_demo_boundary), 13f, muted))
     }
+    private fun governanceEditor() {
+        val intro = card()
+        intro.addView(label(getString(R.string.authoring_title), 25f, ink, true))
+        intro.addView(label(getString(R.string.authoring_intro), 14f, muted))
+        intro.addView(label(getString(R.string.authoring_session), 13f, accent))
+        intro.addView(action(R.string.authoring_back, secondary = true) { page = 1; render() })
+        val policyForm = card()
+        policyForm.addView(label(getString(R.string.authoring_policy), 18f, ink, true))
+        fun field(parent: LinearLayout, key: String, title: String, initial: String = "", multiline: Boolean = false): EditText {
+            parent.addView(label(title, 12f, ink, true))
+            return EditText(this).apply {
+                setText(editorValues[key] ?: initial); textSize = 14f; isEnabled = !busy; isSaveEnabled = false
+                maxLines = if (multiline) 5 else 1
+                inputType = android.text.InputType.TYPE_CLASS_TEXT or if (multiline) android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE else 0
+                filters = arrayOf(android.text.InputFilter.LengthFilter(if (multiline) 4096 else 256))
+                addTextChangedListener(object : android.text.TextWatcher {
+                    override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+                    override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) { editorValues[key] = s.toString() }
+                    override fun afterTextChanged(s: android.text.Editable?) = Unit
+                })
+                parent.addView(this)
+            }
+        }
+        field(policyForm, "purposes", "Allowed purposes · assistant, support")
+        field(policyForm, "classes", "Allowed classifications · public, internal")
+        val routes = controller?.authoringRoutes()?.joinToString { it.id }.orEmpty()
+        field(policyForm, "routes", "Allowed local routes · $routes")
+        field(policyForm, "input", "Maximum input bytes")
+        field(policyForm, "output", "Maximum output bytes")
+        field(policyForm, "tokens", "Maximum output tokens")
+        field(policyForm, "timeout", "Request timeout in seconds")
+        field(policyForm, "lifetime", "Policy lifetime in minutes · 1–1440")
+        field(policyForm, "battery", "Minimum battery percentage")
+        policyForm.addView(label(getString(R.string.authoring_limits), 13f, muted))
+        val guards = card()
+        guards.addView(label(getString(R.string.authoring_guards), 18f, ink, true))
+        field(guards, "ruleName", "Guardrail name", "My guardrail")
+        fun chooser(values: List<String>, selected: Int, changed: (Int) -> Unit): Spinner = Spinner(this).apply {
+            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, values)
+            setSelection(selected); isEnabled = !busy
+            onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+                override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+                override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) { changed(position) }
+            }
+        }
+        guards.addView(chooser(listOf("Block matching text", "Redact matching text"), editorKind) {
+            if (editorKind != it) { editorKind = it; render() }
+        })
+        guards.addView(chooser(listOf("Input", "Output", "Input and output"), editorTarget.ordinal) { editorTarget = GuardTarget.entries[it] })
+        if (editorKind == 0) {
+            field(guards, "terms", "Blocked terms · one per line", "private-code", multiline = true)
+            guards.addView(CheckBox(this).apply {
+                text = "Match without case sensitivity"; isChecked = editorIgnoreCase; isEnabled = !busy
+                setOnCheckedChangeListener { _, checked -> editorIgnoreCase = checked }
+            })
+        } else {
+            field(guards, "source", "Text to replace", "private-code")
+            field(guards, "replacement", "Replacement text", "[redacted]")
+        }
+        fun newRule(): EditorGuard = if (editorKind == 0)
+            SamplePolicyEditor.block(editorValues["ruleName"] ?: "My guardrail", editorTarget,
+                editorValues["terms"] ?: "private-code", editorIgnoreCase)
+        else SamplePolicyEditor.redact(editorValues["ruleName"] ?: "My guardrail", editorTarget,
+                editorValues["source"] ?: "private-code", editorValues["replacement"] ?: "[redacted]")
+        guards.addView(action(R.string.authoring_add, enabled = !busy && controller != null && editorRules.size < 16) {
+            try {
+                val rule = newRule()
+                if (editorRules.any { it.definition.id == rule.definition.id }) throw EdgeException(Reason.CONFIG_INVALID)
+                editorRules.add(rule); editorMessage = "Guardrail created in draft. Activate the policy to enforce it."; render()
+            } catch (_: Exception) { editorMessage = getString(R.string.authoring_invalid_guard); render() }
+        })
+        field(guards, "preview", "Test text · no model call", "Example private-code", multiline = true)
+        guards.addView(action(R.string.authoring_preview, secondary = true) {
+            perform {
+                val rule = newRule()
+                val decision = rule.definition.createGuard().inspect(editorValues["preview"] ?: "Example private-code",
+                    TrustedContext(Assurance.APP_ASSERTED, setOf("assistant"), setOf("public")))
+                ui { editorMessage = when (decision) {
+                    GuardDecision.Permit -> "Preview: allowed"
+                    GuardDecision.Block -> "Preview: blocked"
+                    is GuardDecision.Transform -> "Preview: ${decision.text}"
+                } }
+            }
+        })
+        for (rule in editorRules.toList()) {
+            guards.addView(label("${rule.label} · ${rule.target.name.lowercase()}", 14f, ink, true))
+            guards.addView(actionText("Remove ${rule.label}") { editorRules.remove(rule); render() })
+        }
+        val review = card()
+        review.addView(action(R.string.authoring_activate) {
+            try {
+                fun values(key: String) = editorValues[key].orEmpty().split(',').map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+                fun number(key: String) = editorValues[key]?.toIntOrNull() ?: throw EdgeException(Reason.CONFIG_INVALID)
+                val draft = PolicyEditorDraft(values("purposes"), values("classes"), values("routes"), number("input"), number("output"),
+                    number("tokens"), number("timeout").toLong() * 1000, number("lifetime"), number("battery"))
+                val rules = editorRules.toList()
+                val current = controller!!.currentPolicy()
+                // Validate the complete draft before offering activation.
+                SamplePolicyEditor.createPolicy(current, ShowcaseDefinition.policy(1, System.currentTimeMillis()).inputGuards,
+                    ShowcaseDefinition.policy(1, System.currentTimeMillis()).outputGuards, draft, rules, System.currentTimeMillis())
+                AlertDialog.Builder(this).setTitle(R.string.authoring_review).setMessage(
+                    "Purposes: ${draft.purposes.joinToString()}\nClassifications: ${draft.classifications.joinToString()}\nRoutes: ${draft.routeIds.joinToString()}\nNew guards: ${rules.size}\nLifetime: ${draft.lifetimeMinutes} minutes\n\n" + getString(R.string.authoring_session))
+                    .setNegativeButton(android.R.string.cancel, null).setPositiveButton(R.string.authoring_activate) { _, _ ->
+                        perform {
+                            try {
+                                val result = controller!!.createAndActivatePolicy(draft, rules)
+                                ui { policyMessage = "Created and activated policy revision ${result.revision}"; editorMessage = policyMessage; report = null; advisory = null }
+                            } catch (e: EdgeException) { ui { editorMessage = "Activation denied: ${e.reason.name}. Previous policy remains active." } }
+                        }
+                    }.show()
+            } catch (_: Exception) { editorMessage = getString(R.string.authoring_invalid_policy); render() }
+        })
+        editorMessage?.let { review.addView(label(it, 14f, accent, true)) }
+    }
+    private fun actionText(title: String, operation: () -> Unit): Button = action(R.string.authoring_remove, secondary = true, operation = operation).apply { text = title }
     private fun audit() {
         val intro = card(); intro.addView(label(getString(R.string.audit_title), 25f, ink, true)); intro.addView(label(getString(R.string.audit_intro), 14f, muted))
         intro.addView(action(R.string.export) {
@@ -348,8 +657,8 @@ class MainActivity : Activity() {
         }
         val sources = card(); sources.addView(label(getString(R.string.source_title), 15f, ink, true)); sources.addView(label(getString(R.string.source_description), 13f, muted))
     }
-    private fun perform(operation: suspend () -> Unit) {
-        if (busy || controller == null) return
+    private fun perform(requireController: Boolean = true, operation: suspend () -> Unit) {
+        if (busy || (requireController && controller == null)) return
         busy = true; render()
         scope.launch {
             try { operation() }
@@ -379,6 +688,9 @@ class MainActivity : Activity() {
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
     private fun ui(operation: () -> Unit) { runOnUiThread { if (!isDestroyed) operation() } }
     override fun onSaveInstanceState(outState: Bundle) {
+        outState.putString("memeIdea", memeIdea); outState.putInt("memeTemplate", memeTemplate)
+        outState.putString("exportTop", pendingMemeExport?.top); outState.putString("exportBottom", pendingMemeExport?.bottom)
+        outState.putInt("pendingMemeTemplate", pendingMemeTemplate)
         outState.putString("modelChoice", modelChoice.name); outState.putString("importingModel", importingModel?.name); outState.putBoolean("useGpu", useGpu)
         outState.putInt("page", page); outState.putString("scenario", scenario.name); super.onSaveInstanceState(outState)
     }

@@ -82,13 +82,15 @@ private fun denied(result: Completion, reason: Reason) {
 private suspend fun fails(reason: Reason, action: suspend () -> Unit) {
     try { action(); error("Expected $reason") } catch (e: EdgeException) { check(e.reason == reason) { "Expected $reason, got ${e.reason}" } }
 }
-private suspend fun showcase(f: Fixture): Pair<ShowcaseController, RuntimeProbe> {
+private suspend fun showcase(f: Fixture, captionOutput: String? = null): Pair<ShowcaseController, RuntimeProbe> {
     val probe = RuntimeProbe()
     val signer = ShowcaseSigner { signed(it, f.signing) }
     val p = ShowcaseDefinition.policy(1, System.currentTimeMillis())
     val bundle = signer.sign(p)
     val gate = ShowcaseAuditGate(f.audit)
-    val provider = HostLocalProvider("showcase-local", "scripted-model", ScriptedShowcaseRuntime(probe))
+    val provider = HostLocalProvider("showcase-local", "scripted-model", if (captionOutput == null) ScriptedShowcaseRuntime(probe) else LocalRuntime { input, _, output ->
+        probe.calls.incrementAndGet(); probe.lastInput = input; output.append(captionOutput); 1
+    })
     val sdk = FederisEdge.initialize(ShowcaseDefinition.config(), bundle, f.verifier(), mapOf("showcase-local" to provider), ShowcaseDefinition.guards(),
         ShowcaseDefinition.contexts(), ResourceProbe { ResourceState(Long.MAX_VALUE, 100) }, gate)
     return ShowcaseController(sdk, p, bundle, signer, f.audit, gate, probe) to probe
@@ -99,6 +101,126 @@ private suspend fun test(name: String, action: suspend (Fixture) -> Unit) {
     try { action(fixture); passed++; println("PASS $name") } finally { fixture.directory.deleteRecursively() }
 }
 fun main() = runBlocking {
+    test("catalog selection keeps existing guards permissions and expiry") { f ->
+        val probe = RuntimeProbe()
+        val signer = ShowcaseSigner { signed(it, f.signing) }
+        val initial = DeviceRuntimeRegistry.policy(1, System.currentTimeMillis())
+        val bundle = signer.sign(initial)
+        val gate = ShowcaseAuditGate(f.audit)
+        val sdk = FederisEdge.initialize(DeviceRuntimeRegistry.config(), bundle, f.verifier(), DeviceRuntimeRegistry(probe).providers(),
+            ShowcaseDefinition.guards(), ShowcaseDefinition.contexts(), ResourceProbe { ResourceState(Long.MAX_VALUE, 100) }, gate)
+        val controller = ShowcaseController(sdk, initial, bundle, signer, f.audit, gate, probe, realDevices = true)
+        val rule = SamplePolicyEditor.block("Private text", GuardTarget.INPUT, "private-code", true)
+        controller.createAndActivatePolicy(PolicyEditorDraft.from(initial).copy(purposes = setOf("assistant")), listOf(rule))
+        val before = controller.currentPolicy()
+        val provider = HostLocalProvider("hf.pinned-provider", "hf.pinned-model", LocalRuntime { _, _, output -> probe.calls.incrementAndGet(); output.append("catalog output"); 1 })
+        controller.configureCatalogProvider(provider)
+        check(controller.currentPolicy().purposes == before.purposes && controller.currentPolicy().expiresAtMillis == before.expiresAtMillis)
+        denied(controller.run(ShowcaseScenario.APPROVED, Request("private-code", "assistant", "public")).completion, Reason.GUARD_BLOCKED)
+        check(probe.calls.get() == 0)
+        val result = controller.run(ShowcaseScenario.APPROVED).completion as Completion.Approved
+        check(result.modelId == "hf.pinned-model" && result.providerId == "hf.pinned-provider" && probe.calls.get() == 1)
+        // Subsequent editor activation must retain the selected catalog identity, not reset to an unloaded placeholder.
+        controller.createAndActivatePolicy(PolicyEditorDraft.from(controller.currentPolicy()), listOf(rule))
+        check((controller.run(ShowcaseScenario.APPROVED).completion as Completion.Approved).modelId == "hf.pinned-model")
+        controller.close()
+    }
+    test("catalog selection cannot silently restore a forbidden route") { f ->
+        val (controller, _) = showcase(f)
+        val before = controller.currentPolicy()
+        val provider = HostLocalProvider("hf.new-provider", "hf.new-model", LocalRuntime { _, _, _ -> error("Must not execute") })
+        fails(Reason.POLICY_DENIED) { controller.configureCatalogProvider(provider) }
+        check(controller.currentPolicy() == before); controller.close()
+    }
+    test("editor created block guard prevents provider calls") { f ->
+        val (controller, probe) = showcase(f)
+        val draft = PolicyEditorDraft.from(controller.currentPolicy())
+        val rule = SamplePolicyEditor.block("Private text", GuardTarget.INPUT, "private-code", true)
+        controller.createAndActivatePolicy(draft, listOf(rule))
+        val report = controller.run(ShowcaseScenario.APPROVED, Request("PRIVATE-CODE", "assistant", "public"))
+        denied(report.completion, Reason.GUARD_BLOCKED); check(probe.calls.get() == 0)
+        check(controller.currentAuthoredGuards().single().definition.id == rule.definition.id); controller.close()
+    }
+    test("editor output guard hides generated content") { f ->
+        val (controller, probe) = showcase(f, "TOP: private-code\nBOTTOM: hidden")
+        val rule = SamplePolicyEditor.block("Output", GuardTarget.OUTPUT, "private-code", true)
+        controller.createAndActivatePolicy(PolicyEditorDraft.from(controller.currentPolicy()), listOf(rule))
+        val report = controller.run(ShowcaseScenario.APPROVED)
+        denied(report.completion, Reason.GUARD_BLOCKED); check(probe.calls.get() == 1); controller.close()
+    }
+    test("editor redaction reaches provider only as transformed input") { f ->
+        val (controller, probe) = showcase(f)
+        val rule = SamplePolicyEditor.redact("Redact", GuardTarget.INPUT, "private-code", "[hidden]")
+        controller.createAndActivatePolicy(PolicyEditorDraft.from(controller.currentPolicy()), listOf(rule))
+        val report = controller.run(ShowcaseScenario.APPROVED, Request("private-code", "assistant", "public"))
+        check(report.completion is Completion.Approved && probe.lastInput == "[hidden]"); controller.close()
+    }
+    test("editor policy permissions apply and invalid drafts preserve policy") { f ->
+        val (controller, probe) = showcase(f)
+        val draft = PolicyEditorDraft.from(controller.currentPolicy()).copy(purposes = setOf("assistant"))
+        controller.createAndActivatePolicy(draft, emptyList())
+        val before = controller.currentPolicy()
+        denied(controller.run(ShowcaseScenario.SUPPORT).completion, Reason.POLICY_DENIED); check(probe.calls.get() == 0)
+        fails(Reason.CONFIG_INVALID) { controller.createAndActivatePolicy(draft.copy(lifetimeMinutes = 1441), emptyList()) }
+        fails(Reason.CONFIG_INVALID) { controller.createAndActivatePolicy(draft.copy(routeIds = setOf("cloud")), emptyList()) }
+        check(controller.currentPolicy() == before); controller.close()
+    }
+    test("editor cannot remove mandatory baseline guards") { f ->
+        val (controller, probe) = showcase(f)
+        controller.createAndActivatePolicy(PolicyEditorDraft.from(controller.currentPolicy()), emptyList())
+        denied(controller.run(ShowcaseScenario.INPUT_BLOCKED).completion, Reason.GUARD_BLOCKED)
+        check(probe.calls.get() == 0 && !controller.currentPolicy().allowNetwork); controller.close()
+    }
+
+    test("meme approved captions use governed provider and strict format") { f ->
+        val (controller, probe) = showcase(f, "TOP: Just one quick meeting\nBOTTOM: Three coffees later")
+        val result = MemeCreator.create(controller, "A meeting that never ends")
+        check(result == MemeResult.Ready(MemeCaptions("Just one quick meeting", "Three coffees later")))
+        check(probe.calls.get() == 1 && probe.lastInput!!.contains("A meeting that never ends"))
+        check(controller.auditRecords(true).last().stage == "terminal")
+        controller.close()
+    }
+    test("meme blocked input never reaches runtime") { f ->
+        val (controller, probe) = showcase(f, "TOP: Hidden\nBOTTOM: Hidden")
+        check(MemeCreator.create(controller, "demo-block-input") is MemeResult.Denied)
+        check(probe.calls.get() == 0); controller.close()
+    }
+    test("meme output and terminal audit denials expose no captions") { f ->
+        val (controller, probe) = showcase(f, "TOP: demo-restricted-output\nBOTTOM: Hidden")
+        check(MemeCreator.create(controller, "A coffee break") is MemeResult.Denied)
+        check(probe.calls.get() == 1)
+        controller.close()
+    }
+    test("meme terminal audit failure withholds valid captions") { f ->
+        val (controller, _) = showcase(f, "TOP: Morning\nBOTTOM: Coffee")
+        val report = controller.run(ShowcaseScenario.TERMINAL_AUDIT_FAILURE, MemeCreator.request("Coffee"))
+        check(MemeCreator.result(report.completion) == MemeResult.Denied(Reason.AUDIT_UNAVAILABLE.name))
+        controller.close()
+    }
+    test("meme malformed output and oversized Unicode input rejected") { _ ->
+        for (text in listOf("An explanation", "TOP: Fine\nBOTTOM: Fine\nExtra", "TOP: \nBOTTOM: Fine")) check(MemeCreator.parse(text) == null)
+        for (idea in listOf("", "界".repeat(401))) {
+            try { MemeCreator.request(idea); error("Invalid idea accepted") } catch (_: IllegalArgumentException) { }
+        }
+        check(MemeCreator.request("界".repeat(400)).prompt.toByteArray().size <= 2048)
+    }
+    test("meme accepts model formatting without bypassing approval") { _ ->
+        val expected = MemeCaptions("A meeting", "Could be email")
+        for (text in listOf("Here is your meme:\n\n**Top:** A meeting\n**Bottom:** Could be email",
+            "```text\nTOP: A meeting\n\nBOTTOM: Could be email\n```", "A meeting\nCould be email",
+            "1. Top: A meeting\n2. Bottom: Could be email")) check(MemeCreator.parse(text) == expected)
+        val long = MemeCreator.parse("TOP: ${"W".repeat(120)}\nBOTTOM: Fine")!!
+        check(long.top.length == 80 && long.top.endsWith("…"))
+        check(MemeCreator.parse("TOP: One\nTOP: Two\nBOTTOM: Three") == null)
+    }
+    test("automatic model admission keeps memory reserve and exact identity") { _ ->
+        val file = 2L * 1024 * 1024 * 1024
+        check(AutoModelSelection.fits(file, file + file / 2 + AutoModelSelection.RESERVE_BYTES, false))
+        check(!AutoModelSelection.fits(file, file, false))
+        check(!AutoModelSelection.fits(file, Long.MAX_VALUE, true))
+        check(AutoModelSelection.identify("gemma-4-E2B-it.litertlm") == DeviceModel.E2B)
+        check(AutoModelSelection.identify("untrusted-model.litertlm") == null)
+    }
     val showcaseExpectations = mapOf(
         ShowcaseScenario.APPROVED to (null to 1), ShowcaseScenario.INPUT_BLOCKED to (Reason.GUARD_BLOCKED to 0),
         ShowcaseScenario.REDACTED to (null to 1), ShowcaseScenario.OUTPUT_BLOCKED to (Reason.GUARD_BLOCKED to 1),

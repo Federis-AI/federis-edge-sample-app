@@ -8,9 +8,10 @@ import kotlinx.coroutines.sync.withLock
 enum class DeviceModel(val route: String, val provider: String, val modelId: String) {
     E2B("local", "gemma-e2b", "gemma-4-e2b-it"),
     E4B("gemma-e4b", "gemma-e4b", "gemma-4-e4b-it"),
-    NANO("nano", "mlkit-nano", "gemini-nano-aicore")
+    NANO("nano", "mlkit-nano", "gemini-nano-aicore"),
+    CATALOG("catalog", "hf-unloaded", "hf-unloaded")
 }
-interface LoadedDeviceRuntime : LocalRuntime { suspend fun close() }
+interface LoadedDeviceRuntime : com.federis.edge.catalog.ManagedLocalRuntime
 
 /** No fallback: only the explicitly activated model may execute. Changes wait for inference. */
 class DeviceRuntimeRegistry(private val probe: RuntimeProbe) {

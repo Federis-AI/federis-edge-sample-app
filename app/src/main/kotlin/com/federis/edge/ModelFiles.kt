@@ -65,6 +65,23 @@ class ModelFiles(private val context: Context) {
             ModelFile(file, total, hash)
         } catch (e: Throwable) { temporary.delete(); file.delete(); throw e }
     }
+    fun rememberDirectory(uri: Uri) {
+        context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        check(preferences.edit().putString("discoveryDirectory", uri.toString()).commit())
+    }
+    suspend fun discover(): List<Pair<DeviceModel, Uri>> = withContext(Dispatchers.IO) {
+        val directory = preferences.getString("discoveryDirectory", null)?.let(Uri::parse) ?: return@withContext emptyList()
+
+        val children = android.provider.DocumentsContract.buildChildDocumentsUriUsingTree(directory, android.provider.DocumentsContract.getTreeDocumentId(directory))
+        val found = mutableListOf<Pair<DeviceModel, Uri>>()
+        context.contentResolver.query(children, arrayOf(android.provider.DocumentsContract.Document.COLUMN_DOCUMENT_ID, android.provider.DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null, null)?.use { cursor ->
+            while (cursor.moveToNext()) {
+                val model = AutoModelSelection.identify(cursor.getString(1)) ?: continue
+                found.add(model to android.provider.DocumentsContract.buildDocumentUriUsingTree(directory, cursor.getString(0)))
+            }
+        }
+        found.sortedBy { it.first.ordinal }
+    }
     suspend fun verify(model: DeviceModel): ModelFile = withContext(Dispatchers.IO) {
         val record = current(model) ?: throw IllegalStateException("Import a model first")
         val digest = MessageDigest.getInstance("SHA-256")

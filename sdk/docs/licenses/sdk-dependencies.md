@@ -15,3 +15,7 @@ Build tooling is separate: Kotlin Gradle plugins 2.4.0, Android Gradle Plugin 8.
 Local AAR/JAR outputs do not embed their external dependencies. Consumers must resolve the approved artifacts and retain their upstream notices when redistributing an application. The repository owner still needs to choose the Federis Edge release license. No package publication is configured or authorized by this build.
 
 Sample build-only R8 9.5.23 is pinned for Kotlin 2.4 metadata support. Its Google Maven POM declares BSD/Apache licenses; it is not a distributable SDK or app runtime dependency. SDK bundle publications retain dependencies rather than embedding them. Local bundle creation is configured; no external registry publishing is configured.
+
+## Optional catalog (2026-10-13)
+
+The separately packaged catalog adds Gson 2.14.0 and its error_prone_annotations 2.48.0 runtime annotation artifact. Cached versioned Maven POMs declare Apache-2.0; Gson source licensing is at https://github.com/google/gson/blob/main/LICENSE . These are the same reviewed versions already present in the sample runtime inventory. The catalog has its own allowlist extension; core/platform/cloud still reject these extra dependencies. No Hugging Face client library, inference engine, model weights or telemetry dependency is introduced. Host device profiling uses Android/platform and optional public filesystem observations without new permissions.

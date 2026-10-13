@@ -38,3 +38,11 @@ Guard implementation IDs resolve from a host registry; missing or errored mandat
 ## Current implementation
 
 Android `core` contains the coordinator, canonical policy codecs, signed verification, rollback/time state and encrypted audit. Android `platform` supplies Keystore, AtomicFile and resource/clock integration. `cloud` is an optional API adapter; The separate sibling `federis_edge_sample_app` consumes SDK artifacts from a validated local Maven bundle and owns UI, model provisioning and ML Kit dependencies. SDK verification does not read application sources. Swift implements a smaller local subset. Shared fixtures exercise the overlapping buffered governance path. See `packages/android/README.md` for concrete APIs and limitations.
+
+## Android app authoring
+
+PolicyAuthoring validates canonical drafts and delegates signing to the host. GuardrailAuthoring creates bounded immutable literal definitions with content-derived IDs referenced by signed policy. Policy/definition activation uses one immutable request registry snapshot and a verified, cancellation-shielded commit; failed candidates preserve active state. The sample owns UI and demonstration signing. See POLICY_GUARDRAIL_AUTHORING.md.
+
+## Optional device-aware catalog
+
+The catalog JVM module owns explicit Hub metadata/provisioning, bounded transfer and local candidate matching; Android platform owns read-only hardware profiling. Core holds only hardware contracts and signed provider activation. Discovery never sees requests/prompts/audit or uploads device profiles. User-selected pinned artifacts require license/network consent, verified completion, an actual host loader and a model-specific signed route. CPU/GPU/NPU runtime declarations and RAM heuristics are not physical compatibility proof. See MODEL_CATALOG.md.

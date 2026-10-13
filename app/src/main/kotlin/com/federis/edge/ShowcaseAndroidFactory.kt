@@ -25,9 +25,11 @@ object ShowcaseAndroidFactory {
         }
         // Device signing and app-asserted identity are intentionally demo-only.
         val signer = ShowcaseSigner { policy ->
-            val payload = PolicyCodec.encode(policy)
-            val signature = Signature.getInstance("SHA256withECDSA").apply { initSign(keystore.getKey(alias, null) as PrivateKey); update(payload) }.sign()
-            SignedPolicyBundle("showcase-key", payload, signature)
+            PolicyAuthoring.signPolicy(policy, "showcase-key", PolicyPayloadSigner { payload ->
+                Signature.getInstance("SHA256withECDSA").apply {
+                    initSign(keystore.getKey(alias, null) as PrivateKey); update(payload)
+                }.sign()
+            })
         }
         val clock = AndroidClock()
         val policy = DeviceRuntimeRegistry.policy(clock.wallMillis(), clock.wallMillis())

@@ -32,6 +32,7 @@ androidx.vectordrawable:vectordrawable-animated:1.1.0
 androidx.vectordrawable:vectordrawable:1.1.0
 androidx.versionedparcelable:versionedparcelable:1.1.1
 androidx.viewpager:viewpager:1.0.0
+com.federis.edge:catalog:0.1.0-dev
 com.federis.edge:core:0.1.0-dev
 com.federis.edge:litert:0.1.0-litert0.18.0-dev
 com.federis.edge:platform:0.1.0-dev

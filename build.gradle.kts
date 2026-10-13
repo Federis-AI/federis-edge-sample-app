@@ -74,7 +74,7 @@ val verifyBundledSdk = tasks.register("verifyBundledSdk") {
                 val id = it.id
                 if (id is org.gradle.api.artifacts.component.ModuleComponentIdentifier && id.group == "com.federis.edge") "${id.group}:${id.module}:${id.version}" else null
             }.toSet()
-            check(sdkModules == setOf("com.federis.edge:core:0.1.0-dev", "com.federis.edge:platform:0.1.0-dev", "com.federis.edge:litert:0.1.0-litert0.18.0-dev")) { "SDK must resolve packaged Maven artifacts with their transitive core" }
+            check(sdkModules == setOf("com.federis.edge:core:0.1.0-dev", "com.federis.edge:platform:0.1.0-dev", "com.federis.edge:catalog:0.1.0-dev", "com.federis.edge:litert:0.1.0-litert0.18.0-dev")) { "SDK must resolve packaged Maven artifacts with their transitive core" }
         }
         println("PASS: SDK checksums verified; app resolves binary SDK modules, not source projects")
     }

@@ -68,6 +68,34 @@ class ShowcaseController(
     private val actions = Mutex()
     @Volatile private var policy = initialPolicy
     fun currentPolicy(): Policy = policy
+    suspend fun configureCatalogProvider(provider: ModelProvider): PolicyAction = actions.withLock {
+        if (provider.descriptor.kind != ProviderKind.LOCAL) throw EdgeException(Reason.NETWORK_FORBIDDEN)
+        val descriptor = provider.descriptor
+        val now = clock.wallMillis()
+        if (policy.routes.none { it.id == "catalog" } || policy.expiresAtMillis <= now) throw EdgeException(Reason.POLICY_DENIED)
+        val route = Route("catalog", descriptor.id, descriptor.modelId, ProviderKind.LOCAL)
+        val updated = PolicyAuthoring.createPolicy(policy.copy(revision = maxOf(policy.revision + 1, now),
+            issuedAtMillis = now,
+            routes = policy.routes.filter { it.id != "catalog" } + route))
+        sdk.updatePolicy(signer.sign(updated), emptyList(), listOf(provider))
+        policy = updated
+        selectedRoute = "catalog"
+        PolicyAction(updated.revision, null)
+    }
+    private val authoringBase = initialPolicy
+    @Volatile private var authoredGuards: List<EditorGuard> = emptyList()
+    fun currentAuthoredGuards(): List<EditorGuard> = authoredGuards.toList()
+    fun authoringRoutes(): List<Route> = authoringBase.routes.filter { it.kind == ProviderKind.LOCAL }
+    suspend fun createAndActivatePolicy(draft: PolicyEditorDraft, rules: List<EditorGuard>): PolicyAction = actions.withLock {
+        val copied = rules.toList()
+        val updated = SamplePolicyEditor.createPolicy(authoringBase.copy(revision = policy.revision,
+            routes = authoringBase.routes.map { route -> if (route.id == "catalog") policy.routes.find { it.id == "catalog" } ?: route else route }),
+            authoringBase.inputGuards, authoringBase.outputGuards, draft, copied, clock.wallMillis())
+        sdk.updatePolicy(signer.sign(updated), copied.map { it.definition })
+        policy = updated
+        authoredGuards = copied
+        PolicyAction(updated.revision, null)
+    }
     @Volatile private var running: kotlinx.coroutines.Job? = null
     @Volatile var selectedRoute: String = "local"
         private set

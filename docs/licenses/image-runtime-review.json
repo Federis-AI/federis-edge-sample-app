@@ -1,0 +1,17 @@
+{
+  "approved": false,
+  "runtime_commit": "d637cfb935feb2254898a8f1524046c958f3df80",
+  "ggml_commit": "d25b121ce1d6ae0c7e62ad080460d9fc1e46dd93",
+  "purpose": "Isolated developer benchmark, not SDK-core or app dependency",
+  "findings": {
+    "stable-diffusion.cpp": "MIT",
+    "ggml": "MIT",
+    "stb_image_and_write": "MIT option available",
+    "oniguruma": "BSD-style two-clause terms",
+    "utf8proc": "MIT code plus separate Unicode data terms; allowlist exception unresolved",
+    "miniz": "Vendored file declares public-domain/Unlicense terms; outside current allowlist",
+    "zip": "Vendored zip.h/zip.c show warranty disclaimer without complete grant; exact source license attribution requires confirmation",
+    "server_and_webp_webm": "Excluded from intended benchmark target; no server or infrastructure integration"
+  },
+  "sd_turbo": "Not downloaded; commercial registration/revenue eligibility unknown"
+}

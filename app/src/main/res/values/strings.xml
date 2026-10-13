@@ -1,7 +1,7 @@
 <resources>
   <string name="app_name">Federis Edge Showcase</string>
   <string name="initializing">INITIALIZING SECURE STORAGE</string>
-  <string name="ready">READY · OFFLINE</string>
+  <string name="ready">READY · LOCAL INFERENCE</string>
   <string name="init_denied">SDK initialization unavailable</string>
   <string name="init_help">Check device time, secure storage and battery availability, then retry. Execution remains blocked until initialization succeeds.</string>
   <string name="retry">Retry initialization</string>
@@ -74,7 +74,7 @@
   <string name="source_title">Runnable integration source</string>
   <string name="source_description">ShowcaseAndroidFactory wires Keystore-backed policy verification, encrypted audit, guards, context and HostLocalProvider. ShowcaseController calls generate, updatePolicy and exportAudit. The source is part of the Federis-AI/federis-edge repository.</string>
   <string name="operation_failed">The showcase action failed. No unapproved output is shown. Check SDK initialization and storage.</string>
-  <string-array name="tabs"><item>Try SDK</item><item>Policy</item><item>Audit</item><item>Integration</item><item>Models</item></string-array>
+  <string-array name="tabs"><item>Try SDK</item><item>Policy</item><item>Audit</item><item>Integration</item><item>Models</item><item>Memes</item></string-array>
   <string-array name="scenario_names">
     <item>Approved completion</item><item>Input guard blocks</item><item>Email redaction</item><item>Output guard blocks</item><item>Purpose denied</item><item>Classification denied</item><item>Cloud blocked offline</item><item>Deadline exceeded</item><item>Cooperative cancellation</item><item>Preflight audit failure</item><item>Terminal audit failure</item><item>Input guard failure</item><item>Support purpose</item>
   </string-array>
@@ -95,11 +95,11 @@
   </string-array>
 
   <string name="models_title">Choose your on-device model.</string>
-  <string name="models_intro">Import a Gemma 4 E2B or E4B .litertlm file you obtained separately. Load explicitly on CPU or GPU. No weights are bundled; no automatic download or fallback. Models must be loaded again after restarting the app.</string>
+  <string name="models_intro">Import a Gemma 4 E2B or E4B .litertlm file you obtained separately. Load explicitly on CPU or GPU. No weights are bundled; no automatic download or fallback. Startup tries imported models on CPU when memory permits, then available ML Kit in its optional variant. Select a model folder to enable discovery. Android may require a subfolder rather than Downloads itself. No automatic model download.</string>
   <string name="use_gpu">Use GPU (device and model must support it)</string>
   <string name="imported_model">Imported: %1$d MiB
 SHA-256: %2$s</string>
-  <string name="import_model">Import local model file</string>
+  <string name="import_model">Select model from Downloads or other files</string>
   <string name="select_file">Select file</string>
   <string name="load_model">Load selected Gemma model</string>
   <string name="remove_model">Delete imported file</string>
@@ -113,4 +113,34 @@ SHA-256: %2$s</string>
   <string name="download_nano">Download Gemini Nano</string>
   <string name="load_nano">Use available Gemini Nano</string>
   <string name="nano_download_notice">Authorize Google AICore model provisioning using the network. This separate setup step may download large files. Requests are not sent to a cloud model. Inference remains blocked until the model reports available.</string>
+  <string name="meme_title">Turn an idea into a meme.</string>
+  <string name="meme_intro">Describe a relatable situation. Your loaded local AI writes two captions through Federis Edge; the app draws them on your chosen template. Save the PNG to share it. Use public, non-sensitive ideas.</string>
+  <string name="meme_load_first">Waiting for a model. Startup checks imported models and available ML Kit; see Models for loading status.</string>
+  <string name="meme_hint">Example: Monday morning before coffee</string>
+  <string name="meme_generate">Create meme with AI</string>
+  <string name="meme_save">Save meme as PNG</string>
+  <string name="meme_saved">Meme saved to your selected destination.</string>
+  <string name="meme_invalid_idea">Enter an idea of at most 1,200 UTF-8 bytes. Shorten your text and try again.</string>
+  <string name="meme_denied">Meme request denied: %1$s. No captions were delivered.</string>
+  <string name="meme_invalid_output">The model did not return two short captions in the requested format. Try again or simplify your idea.</string>
+  <string-array name="meme_templates"><item>Everyday smile</item><item>Cool reaction</item></string-array>
+  <string name="model_folder_notice">To use a downloaded .litertlm model, tap Select model from Downloads and choose the file itself. Android does not allow granting access to the entire Downloads folder. Folder discovery works with a separate folder you create for models.</string>
+  <string name="model_folder">Select model folder for automatic discovery</string>
+
+    <string name="authoring_open">Create policies and guardrails</string>
+    <string name="authoring_title">Create governance</string>
+    <string name="authoring_intro">Create a policy and literal guardrails, preview a rule, then review and activate your policy. Existing mandatory guards remain enforced.</string>
+    <string name="authoring_back">Back to active policy</string>
+    <string name="authoring_policy">Policy permissions and limits</string>
+    <string name="authoring_limits">The SDK also enforces its configured ceiling. Larger draft limits cannot weaken that ceiling. Cloud remains disabled in this editor.</string>
+    <string name="authoring_guards">Create a guardrail</string>
+    <string name="authoring_add">Add guardrail to draft</string>
+    <string name="authoring_preview">Preview this guardrail</string>
+    <string name="authoring_remove">Remove draft guardrail</string>
+    <string name="authoring_activate">Sign and activate policy</string>
+    <string name="authoring_review">Review your policy</string>
+    <string name="authoring_session">Demo signing on this device. Your custom policy and rules apply to this session; restarting the app restores the default demo policy. Production apps must use a trusted policy authority.</string>
+    <string name="authoring_invalid_guard">Use a name of 1–60 characters and nonempty terms of at most 256 characters. A rule cannot duplicate a draft rule or redact text into another matching source.</string>
+    <string name="authoring_invalid_policy">Check permissions, route IDs, numeric limits and lifetime. At least one purpose, classification and local route is required. The active policy has not changed.</string>
+    <string name="open_model_catalog">Find models on Hugging Face</string>
 </resources>
