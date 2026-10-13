@@ -2,15 +2,6 @@
 
 ## Active Work
 
-### 2026-10-13 — Publish both current codebases
-- Owner: Codex GitHub delivery
-- Goal: Commit and push the current SDK and sample app codebases to their Federis-AI repositories.
-- Status: Inspecting changes, repository identity and publication exclusions.
-- Files touched: checkpoint.md; current sample app source, docs and validated SDK bundle.
-- Verification: Pending remote SHA and clean working-tree verification.
-- Blockers/assumptions: Preserve existing changes; exclude ignored models, local credentials and generated builds.
-
-
 
 ### 2026-10-13 — Install everyday tools and example APK
 - Owner: Codex tools deployment
@@ -38,6 +29,15 @@
 - Blockers: Keep app foreground with stable USB connection to complete device inference. Foreground runner was superseded by call screen and returned Process crashed without meme output. Main automatic-loading update is installed. Device E4B first governed completion passed (22.6 s), but process exited during subsequent inference. Imported E2B is actually duplicate E4B by fingerprint; genuine E2B/E4B files found in device Downloads. Android SAF grant required for app discovery of other-app downloads. No meme device success claim yet.
 
 ## Completed Work
+
+### 2026-10-13 — Publish both current codebases
+- Owner: Codex GitHub delivery
+- Goal: Commit and push the current SDK and sample app codebases to their Federis-AI repositories.
+- Status: Both current codebases published to existing private Federis-AI repositories; recording delivery verification.
+- Files touched: checkpoint.md; current sample app source, docs and validated SDK bundle.
+- Verification: Sample code commit 6892b9a pushed and remote main SHA matched. SDK implementation 78ecf8f already matched remote main. Sample staged publication scan and whitespace passed; bundled SDK checksum/binary dependency check passed. Latest full SDK/sample builds and physical tests recorded in prior completed entries.
+- Blockers/assumptions: None for GitHub delivery. Ignored model weights, local credentials and generated builds excluded; existing repository privacy and other active entries preserved.
+
 
 ### 2026-10-13 — Managed local vector database sample integration
 - Owner: Codex vector storage
