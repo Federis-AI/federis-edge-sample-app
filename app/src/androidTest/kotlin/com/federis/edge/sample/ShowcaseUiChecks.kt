@@ -30,6 +30,12 @@ class ShowcaseUiChecks : Instrumentation() {
             check(texts().contains(targetContext.getString(R.string.models_title)))
             check(texts().any { it.contains("No model loaded") })
             check(texts().contains("Not checked")); capture("01-model-settings"); success("Explicit runtime selection; no automatic ML Kit client")
+            click(R.string.open_vector_database)
+            check(texts().contains("Local vector database"))
+            check(texts().any { it.startsWith("No database opened.") })
+            check(texts().contains("Install / open local vector database"))
+            capture("14-vector-management"); success("Vector management opens without creating a database or running a model")
+            clickText("Back to Models")
             click(R.string.open_model_catalog)
             check(texts().contains("Find a model for this device"))
             check(texts().any { it.startsWith("No Hub requests made") })
@@ -88,6 +94,27 @@ class ShowcaseUiChecks : Instrumentation() {
             check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, png)); bitmap.recycle()
             check(android.graphics.BitmapFactory.decodeByteArray(png.toByteArray(), 0, png.size()) != null)
             capture("07-memes"); success("Meme screen blocks unloaded models and renders PNG")
+            clickText(targetContext.resources.getStringArray(R.array.tabs)[6])
+            check(texts().contains(targetContext.getString(R.string.tools_title)))
+            for (tool in EverydayTool.entries) {
+                runOnMainSync { activity.findViewById<Spinner>(R.id.everyday_tool_selector).setSelection(tool.ordinal) }
+                waitForIdleSync()
+                check(texts().contains(tool.description))
+                click(R.string.tools_example)
+                check(texts().contains(tool.example))
+                runOnMainSync { check(!activity.findViewById<Button>(R.id.everyday_tool_generate).isEnabled) }
+            }
+            capture("12-everyday-tools"); success("All everyday tools show examples and require a loaded model")
+            click(R.string.examples_open)
+            check(texts().contains(targetContext.getString(R.string.examples_title)))
+            click(R.string.examples_preview)
+            await { texts().any { it.startsWith("Guard preview: blocked") } }
+            click(R.string.examples_activate)
+            await { texts().any { it.startsWith("Signed example activated") } }
+            click(R.string.examples_check)
+            await { texts().any { it.startsWith("Preflight: denied") && it.contains("Model calls: 0") } }
+            check(texts().contains("Expected: ${GovernanceExample.SECRET.expected}"))
+            capture("13-governance-examples"); success("Signed example activation and no-model denial evidence")
             if (probeNano && NanoFactory.included) {
                 val client = NanoFactory.create(targetContext)
                 val availability = kotlinx.coroutines.runBlocking {

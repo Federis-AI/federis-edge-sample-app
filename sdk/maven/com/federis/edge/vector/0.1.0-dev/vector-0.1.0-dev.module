@@ -1,0 +1,131 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "com.federis.edge",
+    "module": "vector",
+    "version": "0.1.0-dev",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "8.14.3"
+    }
+  },
+  "variants": [
+    {
+      "name": "releaseVariantReleaseApiPublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-api"
+      },
+      "dependencies": [
+        {
+          "group": "com.federis.edge",
+          "module": "core",
+          "version": {
+            "requires": "0.1.0-dev"
+          }
+        },
+        {
+          "group": "com.federis.edge",
+          "module": "rag",
+          "version": {
+            "requires": "0.1.0-dev"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.0"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "vector-0.1.0-dev.aar",
+          "url": "vector-0.1.0-dev.aar",
+          "size": 99547,
+          "sha512": "91691f105aa1907bf9ba5694226004e6ece64b3e11c9cecdd3d783d61e2b6d6b185dd02b562b1dc9c90d126334127984b87ba3ba6f53d2f9318e5f1a2a71accc",
+          "sha256": "5434e17f8a48aca32a9c84580f88b46e7440a85ff4855b203377d9118d63cdb3",
+          "sha1": "379d4e42f0882b14d54f4fa73957137067de938f",
+          "md5": "97d3feca8f8b1f01feb79adeac4692c4"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseRuntimePublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-runtime"
+      },
+      "dependencies": [
+        {
+          "group": "com.federis.edge",
+          "module": "platform",
+          "version": {
+            "requires": "0.1.0-dev"
+          }
+        },
+        {
+          "group": "com.federis.edge",
+          "module": "core",
+          "version": {
+            "requires": "0.1.0-dev"
+          }
+        },
+        {
+          "group": "com.federis.edge",
+          "module": "rag",
+          "version": {
+            "requires": "0.1.0-dev"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.0"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "vector-0.1.0-dev.aar",
+          "url": "vector-0.1.0-dev.aar",
+          "size": 99547,
+          "sha512": "91691f105aa1907bf9ba5694226004e6ece64b3e11c9cecdd3d783d61e2b6d6b185dd02b562b1dc9c90d126334127984b87ba3ba6f53d2f9318e5f1a2a71accc",
+          "sha256": "5434e17f8a48aca32a9c84580f88b46e7440a85ff4855b203377d9118d63cdb3",
+          "sha1": "379d4e42f0882b14d54f4fa73957137067de938f",
+          "md5": "97d3feca8f8b1f01feb79adeac4692c4"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseSourcePublication",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "vector-0.1.0-dev-sources.jar",
+          "url": "vector-0.1.0-dev-sources.jar",
+          "size": 7030,
+          "sha512": "9caad863ee1997ee989a7e62b4216d8c86963be558ab52eae724e685aba12e3491256610eea8e615f289cf4f5db4c3597b9caddc3b432a885c7a7f73a40e09d0",
+          "sha256": "27d97e12bef6f3f9395f096acab2fb71c28825a8e58f1f55b96ce0e2fd71cfd0",
+          "sha1": "c67246908521c4d4b28d2037384baa3ce4cbbd93",
+          "md5": "3b5e53f1831453584d777acf1509d3f0"
+        }
+      ]
+    }
+  ]
+}

@@ -221,6 +221,91 @@ fun main() = runBlocking {
         check(AutoModelSelection.identify("gemma-4-E2B-it.litertlm") == DeviceModel.E2B)
         check(AutoModelSelection.identify("untrusted-model.litertlm") == null)
     }
+    test("everyday tools generate through real governance and selected options") { f ->
+        val (controller, probe) = showcase(f, "Reviewed draft")
+        for (tool in EverydayTool.entries) {
+            val request = tool.request(tool.example, tool.options.last(), "internal")
+            check(request.purpose == "assistant" && request.classification == "internal" && request.routeId == null)
+            val result = controller.run(ShowcaseScenario.APPROVED, request)
+            check((result.completion as Completion.Approved).text == "Reviewed draft")
+            check(probe.lastInput!!.contains(tool.example) && probe.lastInput!!.contains(tool.options.last()))
+        }
+        check(probe.calls.get() == EverydayTool.entries.size)
+        check(controller.auditRecords(true).count { it.stage == "terminal" } == EverydayTool.entries.size)
+        controller.close()
+    }
+    test("everyday blocked inputs never reach local provider") { f ->
+        val (controller, probe) = showcase(f, "Hidden")
+        for (tool in EverydayTool.entries) {
+            val result = controller.run(ShowcaseScenario.APPROVED, tool.request("demo-block-input"))
+            denied(result.completion, Reason.GUARD_BLOCKED)
+        }
+        check(probe.calls.get() == 0); controller.close()
+    }
+    test("everyday output and audit failures withhold drafts") { f ->
+        val (controller, probe) = showcase(f, "demo-restricted-output")
+        denied(controller.run(ShowcaseScenario.APPROVED, EverydayTool.REPLY.request("Say hello")).completion, Reason.GUARD_BLOCKED)
+        val before = probe.calls.get()
+        denied(controller.run(ShowcaseScenario.PREFLIGHT_AUDIT_FAILURE, EverydayTool.PLAN.request("Clean the kitchen")).completion, Reason.AUDIT_UNAVAILABLE)
+        check(probe.calls.get() == before)
+        denied(controller.run(ShowcaseScenario.TERMINAL_AUDIT_FAILURE, EverydayTool.SUMMARY.request("Meeting tomorrow")).completion, Reason.AUDIT_UNAVAILABLE)
+        controller.close()
+    }
+    test("everyday options and UTF8 bounds validated before inference") { _ ->
+        for (tool in EverydayTool.entries) {
+            for (bad in listOf("", "界".repeat(534))) {
+                try { tool.request(bad); error("Invalid input accepted") } catch (_: IllegalArgumentException) { }
+            }
+            for (option in tool.options) check(tool.request("界".repeat(533), option).prompt.toByteArray().size <= 2048)
+            try { tool.request("Hello", "unknown"); error("Unknown option accepted") } catch (_: IllegalArgumentException) { }
+            try { tool.request("Hello", classification = "confidential"); error("Unknown classification accepted") } catch (_: IllegalArgumentException) { }
+        }
+    }
+    test("gallery policy examples block real requests without provider calls") { f ->
+        val (controller, probe) = showcase(f, "Approved")
+        for (example in listOf(GovernanceExample.PUBLIC_ONLY, GovernanceExample.PURPOSE, GovernanceExample.SIZE, GovernanceExample.OFFLINE, GovernanceExample.SECRET)) {
+            controller.activateExample(example)
+            check(!controller.evaluate(example.request).decision.allowed)
+            check(controller.run(ShowcaseScenario.APPROVED, example.request).completion is Completion.Denied)
+        }
+        check(probe.calls.get() == 0); controller.close()
+    }
+    test("gallery redaction transforms actual provider input and previews without inference") { f ->
+        val (controller, probe) = showcase(f, "Hello")
+        val example = GovernanceExample.EMAIL
+        val guard = example.guard()!!.definition.createGuard()
+        val preview = guard.inspect(example.request.prompt, TrustedContext(Assurance.APP_ASSERTED, setOf("assistant"), setOf("public")))
+        check(preview is GuardDecision.Transform && preview.text.contains("[email hidden]"))
+        check(probe.calls.get() == 0)
+        controller.activateExample(example)
+        check(controller.evaluate(example.request).decision.allowed && probe.calls.get() == 0)
+        check(controller.run(ShowcaseScenario.APPROVED, example.request).completion is Completion.Approved)
+        check(probe.lastInput!!.contains("[email hidden]") && !probe.lastInput!!.contains("sam@example.test"))
+        controller.close()
+    }
+    test("gallery output rule suppresses generated restricted phrase") { f ->
+        val (controller, probe) = showcase(f, "demo-private-answer")
+        controller.activateExample(GovernanceExample.OUTPUT)
+        val result = controller.run(ShowcaseScenario.APPROVED, GovernanceExample.OUTPUT.request)
+        denied(result.completion, Reason.GUARD_BLOCKED)
+        check(probe.calls.get() == 1 && !result.completion.toString().contains("demo-private-answer"))
+        controller.close()
+    }
+    test("gallery activation preserves custom guards and narrower signed restrictions") { f ->
+        val (controller, _) = showcase(f)
+        val custom = SamplePolicyEditor.block("Existing custom rule", GuardTarget.INPUT, "private-note", true)
+        controller.createAndActivatePolicy(PolicyEditorDraft.from(controller.currentPolicy()).copy(maxInputBytes = 48, classifications = setOf("public")), listOf(custom))
+        val before = controller.currentPolicy()
+        controller.activateExample(GovernanceExample.SIZE)
+        controller.activateExample(GovernanceExample.SECRET)
+        controller.activateExample(GovernanceExample.SECRET)
+        val after = controller.currentPolicy()
+        check(after.limits.maxInputBytes == 48 && after.classifications == setOf("public"))
+        check(after.inputGuards.containsAll(before.inputGuards) && after.outputGuards.containsAll(before.outputGuards))
+        check(after.expiresAtMillis == before.expiresAtMillis)
+        denied(controller.run(ShowcaseScenario.APPROVED, Request("private-note", "assistant", "public")).completion, Reason.GUARD_BLOCKED)
+        controller.close()
+    }
     val showcaseExpectations = mapOf(
         ShowcaseScenario.APPROVED to (null to 1), ShowcaseScenario.INPUT_BLOCKED to (Reason.GUARD_BLOCKED to 0),
         ShowcaseScenario.REDACTED to (null to 1), ShowcaseScenario.OUTPUT_BLOCKED to (Reason.GUARD_BLOCKED to 1),

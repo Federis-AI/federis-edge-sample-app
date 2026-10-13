@@ -27,6 +27,41 @@ Ideas and previews stay in the current activity; Android may temporarily retain 
 
 Verification includes five JVM meme checks and an added native screen/PNG smoke check. Run `./gradlew verifySample` for JVM checks, packaging and lint; native smoke execution and actual caption quality require a connected device and separately provisioned model.
 
+## Everyday AI tools
+
+Open **Tools** for six local text use cases:
+
+| Tool | Example | Options |
+| --- | --- | --- |
+| Reply helper | Apologise for arriving late | Friendly, formal or brief |
+| Improve my writing | Polish a rough message | Clear, friendly or formal |
+| Summarise text | Extract points from a short note | Main points, action items or plain language |
+| Translate | Translate a travel phrase | Hindi, English, Tamil, Telugu, Marathi or Bengali |
+| Meal ideas | Use ingredients already at home | Quick, vegetarian or budget friendly |
+| Plan my day | Fit errands into available time | Priorities, time blocks or small first steps |
+
+Choose a tool and option, use **Try an example** or enter your own text, select public/internal classification, and tap **Create my draft**. A loaded model is required. Review approved results and explicitly copy them if useful. This does not send messages, fetch current facts, book anything, or schedule reminders. Translation quality/language coverage depends on the selected model.
+
+Input is limited to 1,600 UTF-8 bytes, with a separate 2,048-byte bound on the full prompt. Requests use the existing assistant purpose, selected local route and mandatory guards/audit. Runtime or authored policy may impose narrower limits. Switching tools/options or beginning a new request clears the previous result; editing input hides the stale preview. Draft inputs/results remain in activity memory, are not saved by this screen, and are excluded from default audit content. Explicit copy places a draft on the system clipboard. No dependencies, providers, network services or model weights are added.
+
+## Test policy and guardrail examples
+
+Open **Try policy and guardrail examples** from **Tools** or **Policy**. The gallery includes:
+
+| Example | What to test |
+| --- | --- |
+| Block a demo secret | `demo-password-123` is denied before model execution |
+| Hide a demo email | Exact `sam@example.test` is replaced with `[email hidden]` |
+| Block a phrase in output | Candidate text containing `demo-private-answer` is blocked |
+| Public data only | Requests classified internal are denied |
+| Assistant purpose only | Support-purpose requests are denied |
+| Short requests only | An 80-byte request exceeds a 64-byte policy limit |
+| Keep inference local | An explicit cloud request is denied |
+
+**Preview sample guard** runs the individual rule without inference. **Activate this signed demo example** adds the selected restriction to the current device-signed policy, retaining existing guards and narrower restrictions. **Test preflight** runs actual SDK evaluation and reports model-call count; it needs no loaded model and is advisory. **Run sample** uses the loaded model and repeats all checks, output inspection and audit. Only approved output is delivered.
+
+Rules/restrictions accumulate for the current demo session and can affect other tools. Restart the app for a fresh demonstration policy; this is not a production policy reset mechanism. Existing signed expiry is retained when activating an example; an expired policy cannot be refreshed this way. Other active restrictions can also deny a sample. Output blocking with a real model is conditional on whether it emits the specified phrase; the deterministic candidate-output preview is not an execution token or proof of broad moderation. Literal redaction/blocking covers only these synthetic samples, not general PII/secret/safety detection.
+
 ## Optional ML Kit
 
 The `offline` flavor excludes Google ML Kit and has no Internet permission. The optional `mlkit` flavor includes Prompt API under a user-approved sample-only license exception. SDK core/platform remain independent of Google model runtimes.
@@ -113,3 +148,11 @@ In Models, choose the matching Gemma model, then **Select model from Downloads o
 ### Hugging Face network access
 
 The ML Kit variant has Android Internet permission; local inference does not require network access. In **Models → Find models on Hugging Face**, tick **Allow contact with Hugging Face for catalog and downloads**, then tap **Search Hub**. Permission status is shown on this screen; Search is disabled until consent is selected. The offline variant intentionally cannot contact the Hub. Downloads require a separate review of the exact model license and artifact.
+
+### Local RAG SDK integration
+
+The binary SDK bundle now includes `com.federis.edge:rag:0.1.0-dev` and the app resolves this optional module. See `sdk/docs/LOCAL_RAG.md` for governed document indexing, local embedding adapters and SLM retrieval-augmented answers. A host must supply actual licensed local embedding inference and authorized document text. This sample has no RAG screen or embedding weights configured; existing Gemma text-generation routes alone do not provide embedding vectors.
+
+### Manage local vector storage
+
+Open **Models → Manage local vector database**. Explicitly install/open the app-private encrypted SQLite database, create an empty collection with the exact embedding provider/model IDs and dimensions, inspect counts, check integrity, compact or close it. Closing keeps data. Collection deletion and database/key uninstall require confirmation. This screen performs no inference or embedding-model download; use actual governed embedding/SLM adapters and authorized documents through the SDK for RAG. Its app-owned demonstration management authorizer must be replaced with authenticated ownership/admin rules in production. No RAG document-qa screen is claimed. See `sdk/docs/LOCAL_VECTOR_DATABASE.md`.

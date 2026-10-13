@@ -96,6 +96,16 @@ class ShowcaseController(
         authoredGuards = copied
         PolicyAction(updated.revision, null)
     }
+    private val exampleDefinitions = mutableSetOf<String>()
+    suspend fun activateExample(example: GovernanceExample): PolicyAction = actions.withLock {
+        val updated = example.policy(policy, clock.wallMillis())
+        val guard = example.guard()
+        val additions = listOfNotNull(guard?.definition?.takeIf { it.id !in exampleDefinitions && it.id !in policy.inputGuards && it.id !in policy.outputGuards })
+        sdk.updatePolicy(signer.sign(updated), additions)
+        additions.forEach { exampleDefinitions.add(it.id) }
+        policy = updated
+        PolicyAction(updated.revision, null)
+    }
     @Volatile private var running: kotlinx.coroutines.Job? = null
     @Volatile var selectedRoute: String = "local"
         private set

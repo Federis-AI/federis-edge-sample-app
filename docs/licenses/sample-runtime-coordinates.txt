@@ -70,3 +70,5 @@ org.jetbrains.kotlinx:kotlinx-coroutines-guava:1.11.0
 org.jetbrains.kotlinx:kotlinx-coroutines-reactive:1.11.0
 org.jetbrains:annotations:23.0.0
 org.reactivestreams:reactive-streams:1.0.3
+com.federis.edge:rag:0.1.0-dev
+com.federis.edge:vector:0.1.0-dev

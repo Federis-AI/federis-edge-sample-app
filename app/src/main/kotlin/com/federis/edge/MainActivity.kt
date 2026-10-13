@@ -28,6 +28,15 @@ class MainActivity : Activity() {
     private var memeMessage: String? = null
     private var pendingMemeExport: MemeCaptions? = null
     private var pendingMemeTemplate = 0
+    private var governanceExample = GovernanceExample.SECRET
+    private var exampleMessage: String? = null
+    private var exampleActivated: GovernanceExample? = null
+    private var everydayTool = EverydayTool.REPLY
+    private val everydayDrafts = mutableMapOf<EverydayTool, String>()
+    private var everydayOption = 0
+    private var everydayClassification = "public"
+    private var everydayResult: ShowcaseReport? = null
+    private var everydayMessage: String? = null
     private var page = 4
     private val probe = RuntimeProbe()
     private val runtimes = DeviceRuntimeRegistry(probe)
@@ -57,6 +66,7 @@ class MainActivity : Activity() {
     private var busy = false
     private var unavailable = false
     private lateinit var catalogScreen: ModelCatalogScreen
+    private lateinit var vectorScreen: VectorDatabaseScreen
     private var catalogIdentity: String? = null
     private val ink = Color.rgb(23, 60, 103)
     private val muted = Color.rgb(83, 101, 119)
@@ -66,6 +76,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         modelFiles = ModelFiles(applicationContext)
+        vectorScreen = VectorDatabaseScreen(this, { ui { render() } }, { operation -> modelAction(operation) })
         catalogScreen = ModelCatalogScreen(this, { ui { render() } }, { operation -> modelAction(operation) }, { downloaded, backend ->
             runtimes.unload()
             val device = com.federis.edge.android.AndroidDeviceProfiler.inspect(applicationContext)
@@ -125,9 +136,11 @@ class MainActivity : Activity() {
         for ((index, title) in resources.getStringArray(R.array.tabs).withIndex()) {
             val tab = Button(this).apply { text = title; textSize = 11f; isAllCaps = false; minWidth = 0; minimumWidth = 0; setPadding(0, 0, 0, 0); setTextColor(ink); background = shape(Color.WHITE, 0f) }
             tab.setOnClickListener { page = index; render(); scroll.smoothScrollTo(0, 0) }
-            tabs.addView(tab, LinearLayout.LayoutParams(0, dp(44), 1f))
+            tabs.addView(tab, LinearLayout.LayoutParams(dp(86), dp(44)))
         }
-        root.addView(tabs)
+        val tabStrip = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(tabs) }
+        root.addView(tabStrip)
+        tabStrip.post { tabStrip.smoothScrollTo(maxOf(0, page.coerceAtMost(6) * dp(86) - dp(86)), 0) }
         scroll = ScrollView(this).apply { isFillViewport = true; clipToPadding = false }
         body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(12), dp(16), dp(24)) }
         scroll.addView(body); root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f)); setContentView(root)
@@ -153,13 +166,14 @@ class MainActivity : Activity() {
             card.addView(label(getString(R.string.init_help), 14f, muted))
             card.addView(action(R.string.retry, enabled = true) { initialize() }); return
         }
-        when (page) { 0 -> playground(); 1 -> policy(); 2 -> audit(); 3 -> integration(); 5 -> memes(); 6 -> governanceEditor(); 7 -> catalogScreen.render(body, busy) { page = 4; render() }; else -> settings() }
+        when (page) { 10 -> vectorScreen.render(body, busy) { page = 4; render() }; 0 -> playground(); 1 -> policy(); 2 -> audit(); 3 -> integration(); 5 -> memes(); 6 -> everydayTools(); 8 -> governanceEditor(); 9 -> governanceExamples(); 7 -> catalogScreen.render(body, busy) { page = 4; render() }; else -> settings() }
         body.addView(label(getString(R.string.footer), 11f, muted).apply { setPadding(dp(4), dp(16), dp(4), 0) })
     }
     private fun settings() {
         val local = card()
         local.addView(label(getString(R.string.models_title), 25f, ink, true))
         local.addView(label(getString(R.string.models_intro), 14f, muted))
+        local.addView(action(R.string.open_vector_database) { page = 10; render(); scroll.smoothScrollTo(0, 0) })
         local.addView(action(R.string.open_model_catalog) { page = 7; render(); scroll.smoothScrollTo(0, 0) })
         val choice = Spinner(this).apply {
             adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, listOf("Gemma 4 E2B", "Gemma 4 E4B"))
@@ -471,8 +485,83 @@ class MainActivity : Activity() {
             })
         }
     }
+    private fun everydayTools() {
+        val editor = card()
+        editor.addView(label(getString(R.string.tools_title), 25f, ink, true))
+        editor.addView(label(getString(R.string.tools_intro), 14f, muted))
+        editor.addView(action(R.string.examples_open, secondary = true) { page = 9; render(); scroll.smoothScrollTo(0, 0) })
+        fun selector(items: List<String>, selected: Int, onChange: (Int) -> Unit): Spinner = Spinner(this).apply {
+            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, items)
+            setSelection(selected); isEnabled = !busy
+            onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+                override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+                override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) { onChange(position) }
+            }
+        }
+        editor.addView(selector(EverydayTool.entries.map { it.title }, everydayTool.ordinal) { position ->
+            if (everydayTool.ordinal != position) {
+                everydayTool = EverydayTool.entries[position]; everydayOption = 0
+                everydayResult = null; everydayMessage = null; render()
+            }
+        }.apply { id = R.id.everyday_tool_selector })
+        editor.addView(label(everydayTool.description, 14f, ink))
+        editor.addView(selector(everydayTool.options, everydayOption) { position ->
+            if (everydayOption != position) { everydayOption = position; everydayResult = null; everydayMessage = null; render() }
+        })
+        editor.addView(label(getString(R.string.classification_label), 12f, muted))
+        editor.addView(selector(listOf("public", "internal"), if (everydayClassification == "internal") 1 else 0) { position ->
+            val next = if (position == 1) "internal" else "public"
+            if (next != everydayClassification) { everydayClassification = next; everydayResult = null; render() }
+        })
+        editor.addView(EditText(this).apply {
+            id = R.id.everyday_tool_input; hint = everydayTool.hint; setText(everydayDrafts[everydayTool].orEmpty())
+            minLines = 3; maxLines = 8; textSize = 15f; isEnabled = !busy; isSaveEnabled = false
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
+            filters = arrayOf(android.text.InputFilter.LengthFilter(EverydayTool.MAX_INPUT_BYTES))
+            addTextChangedListener(object : android.text.TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                    everydayDrafts[everydayTool] = s.toString(); everydayResult = null
+                    findViewById<View>(R.id.everyday_tool_result)?.visibility = View.GONE
+                }
+                override fun afterTextChanged(s: android.text.Editable?) = Unit
+            })
+        })
+        editor.addView(action(R.string.tools_example, secondary = true) {
+            everydayDrafts[everydayTool] = everydayTool.example; everydayResult = null; everydayMessage = null; render()
+        })
+        val modelReady = runtimes.selected != null
+        if (!modelReady) editor.addView(label(getString(R.string.tools_model_needed), 14f, accent))
+        editor.addView(action(if (busy) R.string.running else R.string.tools_generate, enabled = !busy && controller != null && modelReady) {
+            everydayResult = null; everydayMessage = null
+            val request = try { everydayTool.request(everydayDrafts[everydayTool].orEmpty().trim(), everydayTool.options[everydayOption], everydayClassification) }
+            catch (_: IllegalArgumentException) { everydayMessage = getString(R.string.tools_invalid_input); render(); return@action }
+            perform {
+                val result = controller!!.run(ShowcaseScenario.APPROVED, request)
+                ui { everydayResult = result; records = null }
+            }
+        }.apply { id = R.id.everyday_tool_generate })
+        if (busy) editor.addView(action(R.string.cancel, enabled = true, secondary = true) { controller?.cancel() })
+        everydayMessage?.let { editor.addView(label(it, 14f, accent)) }
+        everydayResult?.let { report ->
+            val result = card(); result.id = R.id.everyday_tool_result
+            when (val completion = report.completion) {
+                is Completion.Approved -> {
+                    result.addView(label(getString(R.string.tools_result), 18f, ink, true))
+                    result.addView(label(completion.text, 16f, ink).apply { setTextIsSelectable(true) })
+                    result.addView(action(R.string.tools_copy, secondary = true) {
+                        getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText("Federis Edge result", completion.text))
+                        Toast.makeText(this, R.string.tools_copied, Toast.LENGTH_SHORT).show()
+                    })
+                }
+                is Completion.Denied -> result.addView(label(getString(R.string.tools_denied, completion.reason.name), 15f, ink))
+            }
+            result.addView(label(getString(R.string.tools_review), 12f, muted))
+        }
+    }
     private fun policy() {
         val intro = card(); intro.addView(label(getString(R.string.policy_title), 25f, ink, true)); intro.addView(label(getString(R.string.policy_intro), 14f, muted))
+        intro.addView(action(R.string.examples_open, secondary = true) { page = 9; render(); scroll.smoothScrollTo(0, 0) })
         val current = controller?.currentPolicy()
         if (current == null) { intro.addView(label(getString(R.string.initializing), 14f, muted)); return }
         intro.addView(action(R.string.authoring_open) {
@@ -483,7 +572,7 @@ class MainActivity : Activity() {
                     "tokens" to draft.maxOutputTokens.toString(), "timeout" to (draft.timeoutMs / 1000).toString(), "lifetime" to "60", "battery" to draft.minBatteryPercent.toString()))
                 editorRules.addAll(controller!!.currentAuthoredGuards())
             }
-            page = 6; render(); scroll.smoothScrollTo(0, 0)
+            page = 8; render(); scroll.smoothScrollTo(0, 0)
         })
         val details = card()
         details.addView(label(getString(R.string.policy_receipt, current.revision, DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(current.expiresAtMillis))), 13f, ink, true))
@@ -506,6 +595,70 @@ class MainActivity : Activity() {
         rejection(R.string.test_rollback) { it.testRollback() }; rejection(R.string.test_signature) { it.testSignature() }; rejection(R.string.test_expiry) { it.testExpiry() }
         policyMessage?.let { tests.addView(label(it, 14f, accent, true)) }
         val explanation = card(); explanation.addView(label(getString(R.string.policy_demo_boundary), 13f, muted))
+    }
+    private fun governanceExamples() {
+        val intro = card()
+        intro.addView(label(getString(R.string.examples_title), 25f, ink, true))
+        intro.addView(label(getString(R.string.examples_intro), 14f, muted))
+        intro.addView(action(R.string.examples_back, secondary = true) { page = 1; render() })
+        val chooser = Spinner(this).apply {
+            id = R.id.governance_example_selector
+            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, GovernanceExample.entries.map { it.title })
+            setSelection(governanceExample.ordinal); isEnabled = !busy
+            onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+                override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+                override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                    if (governanceExample.ordinal != position) { governanceExample = GovernanceExample.entries[position]; exampleMessage = null; render() }
+                }
+            }
+        }
+        intro.addView(chooser)
+        val example = governanceExample
+        val details = card()
+        details.addView(label(example.explanation, 15f, ink))
+        details.addView(label("Test request: ${example.request.prompt}\nPurpose: ${example.request.purpose} · Classification: ${example.request.classification}", 13f, muted))
+        details.addView(label("Expected: ${example.expected}", 14f, accent, true))
+        example.guard()?.let { guard ->
+            details.addView(action(R.string.examples_preview, secondary = true) {
+                perform {
+                    val text = if (example == GovernanceExample.OUTPUT) "This contains demo-private-answer" else example.request.prompt
+                    val decision = guard.definition.createGuard().inspect(text, TrustedContext(Assurance.APP_ASSERTED, setOf("assistant"), setOf("public")))
+                    ui { exampleMessage = when (decision) {
+                        GuardDecision.Permit -> "Guard preview: allowed · no model execution"
+                        GuardDecision.Block -> "Guard preview: blocked · no model execution"
+                        is GuardDecision.Transform -> "Guard preview: ${decision.text} · no model execution"
+                    } }
+                }
+            })
+        }
+        details.addView(action(R.string.examples_activate) {
+            perform {
+                try {
+                    val result = controller!!.activateExample(example)
+                    ui {
+                        exampleActivated = example; everydayResult = null; memeCaptions = null; report = null; advisory = null
+                        exampleMessage = "Signed example activated at revision ${result.revision}. Existing restrictions retained."
+                    }
+                } catch (e: EdgeException) { ui { exampleMessage = "Activation denied: ${e.reason.name}. Current policy retained." } }
+            }
+        })
+        details.addView(action(R.string.examples_check, enabled = !busy && controller != null && exampleActivated == example, secondary = true) {
+            perform {
+                val evaluation = controller!!.evaluate(example.request)
+                ui { exampleMessage = "Preflight: ${if (evaluation.decision.allowed) "allowed (advisory)" else "denied · ${evaluation.decision.reason?.name}"}\nModel calls: ${evaluation.modelCalls}. Generate repeats all checks." }
+            }
+        })
+        details.addView(action(R.string.examples_generate, enabled = !busy && controller != null && runtimes.selected != null && exampleActivated == example) {
+            perform {
+                val result = controller!!.run(ShowcaseScenario.APPROVED, example.request)
+                ui { exampleMessage = when (val completion = result.completion) {
+                    is Completion.Approved -> "Approved draft: ${completion.text}\nModel calls: ${result.modelCalls}"
+                    is Completion.Denied -> "Delivery denied: ${completion.reason.name}\nModel calls: ${result.modelCalls}. No denied output delivered."
+                } }
+            }
+        })
+        if (busy) details.addView(action(R.string.cancel, enabled = true, secondary = true) { controller?.cancel() })
+        exampleMessage?.let { details.addView(label(it, 14f, ink).apply { id = R.id.governance_example_result; setTextIsSelectable(true) }) }
     }
     private fun governanceEditor() {
         val intro = card()
@@ -697,7 +850,7 @@ class MainActivity : Activity() {
     override fun onDestroy() {
         scope.cancel()
         CoroutineScope(Dispatchers.IO).launch {
-            try { controller?.close() } finally { try { runtimes.unload() } finally { nano?.close() } }
+            try { if (this@MainActivity::vectorScreen.isInitialized) vectorScreen.close() } finally { try { controller?.close() } finally { try { runtimes.unload() } finally { nano?.close() } } }
         }
         super.onDestroy()
     }

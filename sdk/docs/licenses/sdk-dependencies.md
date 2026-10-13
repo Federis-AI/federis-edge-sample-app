@@ -19,3 +19,11 @@ Sample build-only R8 9.5.23 is pinned for Kotlin 2.4 metadata support. Its Googl
 ## Optional catalog (2026-10-13)
 
 The separately packaged catalog adds Gson 2.14.0 and its error_prone_annotations 2.48.0 runtime annotation artifact. Cached versioned Maven POMs declare Apache-2.0; Gson source licensing is at https://github.com/google/gson/blob/main/LICENSE . These are the same reviewed versions already present in the sample runtime inventory. The catalog has its own allowlist extension; core/platform/cloud still reject these extra dependencies. No Hugging Face client library, inference engine, model weights or telemetry dependency is introduced. Host device profiling uses Android/platform and optional public filesystem observations without new permissions.
+
+## Local RAG (2026-10-13)
+
+The optional `rag` module adds no third-party dependencies; it retains core and the same reviewed Kotlin/coroutines runtime allowlist. Model/tokenizer engines and document parsers are supplied and reviewed separately by the host.
+
+## Local vector database (2026-10-13)
+
+Optional `vector` uses Android platform SQLite and the existing platform Keystore adapter. It adds no third-party runtime dependency and distributes no SQLite binary/extension. The Android OS supplies these platform APIs; no new license exception or bundled model is introduced.

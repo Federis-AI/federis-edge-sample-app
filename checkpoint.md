@@ -2,6 +2,24 @@
 
 ## Active Work
 
+### 2026-10-13 — Publish both current codebases
+- Owner: Codex GitHub delivery
+- Goal: Commit and push the current SDK and sample app codebases to their Federis-AI repositories.
+- Status: Inspecting changes, repository identity and publication exclusions.
+- Files touched: checkpoint.md; current sample app source, docs and validated SDK bundle.
+- Verification: Pending remote SHA and clean working-tree verification.
+- Blockers/assumptions: Preserve existing changes; exclude ignored models, local credentials and generated builds.
+
+
+
+### 2026-10-13 — Install everyday tools and example APK
+- Owner: Codex tools deployment
+- Goal: Update attached phone with latest everyday tools and governance example gallery, preserving app data.
+- Status: Waiting for device connection; no installation attempted.
+- Files touched: checkpoint.md only.
+- Verification: macOS USB detects Samsung RZGL42GA4ML. adb still lists no devices after restarting its server. Both debug APKs exist.
+- Blockers: Physical Samsung USB connection exists, but USB debugging is unavailable. Enable debugging and authorize this computer; then inspect installed variant and update with -r --no-streaming.
+
 
 ### 2026-10-13 — Local image-generation benchmark
 - Owner: Codex image adapter
@@ -20,6 +38,42 @@
 - Blockers: Keep app foreground with stable USB connection to complete device inference. Foreground runner was superseded by call screen and returned Process crashed without meme output. Main automatic-loading update is installed. Device E4B first governed completion passed (22.6 s), but process exited during subsequent inference. Imported E2B is actually duplicate E4B by fingerprint; genuine E2B/E4B files found in device Downloads. Android SAF grant required for app discovery of other-app downloads. No meme device success claim yet.
 
 ## Completed Work
+
+### 2026-10-13 — Managed local vector database sample integration
+- Owner: Codex vector storage
+- Goal: Refresh optional vector SDK artifact and provide an explicit offline database management screen.
+- Status: Completed binary SDK integration and explicit vector database management UI; final corrected ML Kit debug APK installed preserving data.
+- Files touched: SDK bundle, VectorDatabaseScreen, minimal MainActivity/strings integration, build/dependency gates and README.
+- Verification: 149 SDK checks; 47 sample checks plus full verifySample build/lint/integrity gates; 15 native database and 14 UI checks passed on Samsung SM-M366B RZGL42GA4ML. Native UI test confirms management opens without automatic database/model creation. Final APK installed with -r --no-streaming.
+- Blockers/assumptions: Host provides real local embedding/SLM runtime and authorized documents; real-model end-to-end RAG and iOS persistent vector parity remain unverified. No new third-party dependency or bundled weights. Other active work preserved.
+
+
+### 2026-10-13 — Integrate optional RAG SDK bundle
+- Owner: Codex RAG SDK
+- Goal: Add bounded local document ingestion, host embedding adapter, retrieval and governed SLM answers with sources.
+- Status: Completed optional Android rag module, LocalEmbeddingProvider and LocalRag APIs; documented ADR/integration example; bundled and integrated binary dependency in sample.
+- Files touched: rag module, checks, Gradle packaging/dependency gates, package script, SDK docs/examples; sample sdk/, dependency gates/inventory and README.
+- Verification: 131 Android/JVM checks passed (24 RAG checks); full SDK native/test builds, lint and dependency gate passed. Developer integration example compiled. SDK archive and API/metadata/SHA manifest validated (502140 bytes); bundled RAG guide/example/ADR present and final SHA gate passed; sample 47 checks plus both debug/native-test/minified-release variants, lint, binary integrity/dependency gates passed. Foundation, implementation scan, RAG doc links and whitespace passed. Logs /tmp/federis-rag-final-checks.log, /tmp/federis-rag-verify.log, /tmp/federis-rag-doccheck.log, /tmp/federis-rag-package.log and /tmp/federis-rag-sample-verify.log.
+- Blockers/assumptions: Host supplies real offline embedding/SLM models, tokenizer/runtime, authorized document text and access decisions. No new external dependency, weights or server. Text-only session index; no persistent index, RAG sample UI, Swift parity or physical real-model RAG evidence. Other sample work preserved.
+
+
+### 2026-10-13 — Testable governance examples
+- Owner: Codex example gallery
+- Goal: Provide guardrail and signed-policy examples users can preview, activate and test.
+- Status: Completed seven-example gallery reachable from Tools/Policy, deterministic guard preview, additive signed activation, no-model SDK preflight evidence and optional real generation.
+- Files touched: GovernanceExamples, controller, MainActivity, strings/ids, JVM/native checks, README, architecture and checkpoint.
+- Verification: Final verifySample passed 47 JVM checks, both flavor debug/native-test/minified-release builds, lint, SDK integrity and dependency gates. Four new JVM checks prove policy/input blocks prevent provider calls, email redaction changes actual provider input, output denial hides generated phrase, and repeat activation preserves custom/narrower guards, limits and expiry. Native gallery activation/no-model smoke check compiled, not device-executed. git diff --check passed.
+- Blockers/assumptions: No device connected. Examples accumulate restrictions for the demo session; exact literal examples do not establish comprehensive secret/PII/safety coverage. Output preview is separate from postflight and real-model phrase emission is nondeterministic. No dependency or provider additions.
+
+
+### 2026-10-13 — Everyday AI tools
+- Owner: Codex everyday tools
+- Goal: Add reusable governed everyday tasks for common users.
+- Status: Completed Tools screen with reply drafting, rewriting, summarising, six-language translation, meal ideas and day planning; options, examples, public/internal classification, approved draft copy and cancellation. Tabs scroll horizontally to remain readable; policy creator navigation preserved.
+- Files touched: EverydayTools.kt, MainActivity, strings/ids, JVM/native checks, README, architecture and checkpoint.
+- Verification: verifySample passed 43 JVM checks, both flavor debug/native-test/minified release APK builds, lint, SDK integrity and dependency gates. Four new JVM checks cover all six governed requests/options, zero provider calls on input denial, output/audit denial, and full UTF-8/option bounds. Native all-tool example/no-model smoke check built, not device-executed. git diff --check passed.
+- Blockers/assumptions: No device connected; actual quality/language coverage and native interaction remain device acceptance gates. No new dependency/provider/network use or model download. Drafts are ephemeral; explicit copy uses system clipboard. Image benchmark and other ongoing work preserved.
+
 
 ### 2026-10-13 — GitHub organisation delivery
 - Owner: Codex GitHub delivery

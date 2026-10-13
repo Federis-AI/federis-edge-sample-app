@@ -1,0 +1,13 @@
+# ADR 0008 — Managed persistent mobile vector collections
+
+Date: 2026-10-13. Status: accepted for Android development slice.
+
+Use storage inversion in optional `rag` through `RagIndexStore`; the default remains bounded in-memory storage. `EncryptedRagIndexStore` provides an authenticated, versioned binary collection over a replaceable atomic backend, with identity/security-domain/chunking pins, persisted ceilings and compare-revision mutations. This shared implementation is verified with a real encrypted JVM filesystem backend.
+
+Add optional Android `vector` AAR using the platform SQLite engine and Android Keystore through the existing platform key lifecycle. No SQLite binary, vector extension, embedding engine or server is vendored, installed from the network or distributed. Installation creates an app-private no-backup database/schema/key. Documents, vectors and collection metadata are AES-GCM encrypted with generation-specific authenticated bindings. SQLite structure, ciphertext sizes and opaque database IDs remain observable. Small BLOB pages avoid giant cursor rows; exact cosine search over bounded decrypted collections is the first index implementation.
+
+A manager holds an exclusive OS lease so cooperating SDK processes cannot delete/recreate a live database. Operations require host administrative authorization; RAG still requires document authorization and independently governed embedding/SLM requests. Atomic SQLite transactions and compare-revision writes prevent partial updates/lost changes. Closing a collection/database preserves persistent data; explicit deletion/uninstall is separate. Unknown schema, missing keys and corrupt ciphertext fail closed without resetting data. Administrative uninstall can remove an unreadable database when explicitly authorized. There is no implicit destructive migration/rebuild.
+
+Per-database/per-collection limits and operation deadlines apply. SQLite compaction and rollback journals can temporarily require extra storage beyond the main-file ceiling. Full-collection decrypt/serialize and exact scan favor small corpora, not million-vector mobile ANN workloads. Authenticated encryption detects tampering but does not establish protection against whole-database replay or a hostile host/rooted device. Commit acknowledgement can be ambiguous under cancellation/storage failure; inspect revision rather than retrying blindly.
+
+No new language/toolchain or third-party runtime dependency. SQLite platform availability and key/database behavior need named physical-device evidence; native lifecycle checks are provided. iOS persistence, ANN engines, encrypted exports/key rotation and cross-device replication remain separate adapters/milestones.

@@ -1,1 +1,7 @@
-<resources><item name="scenario_selector" type="id"/><item name="result_card" type="id"/></resources>
+<resources><item name="scenario_selector" type="id"/><item name="result_card" type="id"/>  <item name="everyday_tool_selector" type="id" />
+  <item name="everyday_tool_input" type="id" />
+  <item name="everyday_tool_generate" type="id" />
+  <item name="everyday_tool_result" type="id" />
+  <item name="governance_example_selector" type="id" />
+  <item name="governance_example_result" type="id" />
+</resources>

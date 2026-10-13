@@ -46,3 +46,11 @@ PolicyAuthoring validates canonical drafts and delegates signing to the host. Gu
 ## Optional device-aware catalog
 
 The catalog JVM module owns explicit Hub metadata/provisioning, bounded transfer and local candidate matching; Android platform owns read-only hardware profiling. Core holds only hardware contracts and signed provider activation. Discovery never sees requests/prompts/audit or uploads device profiles. User-selected pinned artifacts require license/network consent, verified completion, an actual host loader and a model-specific signed route. CPU/GPU/NPU runtime declarations and RAM heuristics are not physical compatibility proof. See MODEL_CATALOG.md.
+
+## Local RAG (2026-10-13)
+
+Optional Android local RAG uses separately registered embedding and SLM LOCAL routes through the same governed pipeline. Bounded, session-only classification-scoped indexes and host document access checks live in `rag`, not core. See [RAG design](decisions/0007-offline-local-rag.md).
+
+## Local vector database (2026-10-13)
+
+`RagIndexStore` separates collection storage from governed inference. Optional Android `vector` supplies an encrypted, generation-bound SQLite backend and administrative APIs; default RAG storage remains in memory. See [ADR 0008](decisions/0008-managed-mobile-vector-database.md).

@@ -74,7 +74,7 @@
   <string name="source_title">Runnable integration source</string>
   <string name="source_description">ShowcaseAndroidFactory wires Keystore-backed policy verification, encrypted audit, guards, context and HostLocalProvider. ShowcaseController calls generate, updatePolicy and exportAudit. The source is part of the Federis-AI/federis-edge repository.</string>
   <string name="operation_failed">The showcase action failed. No unapproved output is shown. Check SDK initialization and storage.</string>
-  <string-array name="tabs"><item>Try SDK</item><item>Policy</item><item>Audit</item><item>Integration</item><item>Models</item><item>Memes</item></string-array>
+  <string-array name="tabs"><item>Try SDK</item><item>Policy</item><item>Audit</item><item>Integration</item><item>Models</item><item>Memes</item><item>Tools</item></string-array>
   <string-array name="scenario_names">
     <item>Approved completion</item><item>Input guard blocks</item><item>Email redaction</item><item>Output guard blocks</item><item>Purpose denied</item><item>Classification denied</item><item>Cloud blocked offline</item><item>Deadline exceeded</item><item>Cooperative cancellation</item><item>Preflight audit failure</item><item>Terminal audit failure</item><item>Input guard failure</item><item>Support purpose</item>
   </string-array>
@@ -143,4 +143,24 @@ SHA-256: %2$s</string>
     <string name="authoring_invalid_guard">Use a name of 1–60 characters and nonempty terms of at most 256 characters. A rule cannot duplicate a draft rule or redact text into another matching source.</string>
     <string name="authoring_invalid_policy">Check permissions, route IDs, numeric limits and lifetime. At least one purpose, classification and local route is required. The active policy has not changed.</string>
     <string name="open_model_catalog">Find models on Hugging Face</string>
+  <string name="tools_title">Everyday AI tools.</string>
+  <string name="tools_intro">Choose a task, add your text and get a draft from your loaded local model. Use public or internal material permitted by your policy; avoid secrets and confidential information.</string>
+  <string name="tools_example">Try an example</string>
+  <string name="tools_generate">Create my draft</string>
+  <string name="tools_model_needed">A model must be loaded. Check the Models screen for startup loading status.</string>
+  <string name="tools_invalid_input">Enter text within 1,600 UTF-8 bytes (some scripts use several bytes per character). Shorten it and try again.</string>
+  <string name="tools_result">Your AI draft</string>
+  <string name="tools_copy">Copy draft</string>
+  <string name="tools_copied">Draft copied.</string>
+  <string name="tools_denied">The request was denied: %1$s. No draft was delivered.</string>
+  <string name="tools_review">Review the draft before using it. Results depend on the loaded model; tasks and reminders are not scheduled.</string>
+  <string name="examples_open">Try policy and guardrail examples</string>
+  <string name="examples_title">Test the rules.</string>
+  <string name="examples_intro">Preview a rule without inference, activate its device-signed demo policy, then check or run the sample request. Examples add restrictions to the current policy and accumulate during this session. They can restrict other tools too. Restart the app for a fresh demo policy. Literal rules cover only the sample text; output previews do not replace full generation checks.</string>
+  <string name="examples_back">Back to Policy</string>
+  <string name="examples_preview">Preview sample guard · no model</string>
+  <string name="examples_activate">Activate this signed demo example</string>
+  <string name="examples_check">Test preflight · no model needed</string>
+  <string name="examples_generate">Run sample with loaded model</string>
+  <string name="open_vector_database">Manage local vector database</string>
 </resources>
