@@ -80,7 +80,7 @@ class ModelFiles(private val context: Context) {
                 found.add(model to android.provider.DocumentsContract.buildDocumentUriUsingTree(directory, cursor.getString(0)))
             }
         }
-        found.sortedBy { it.first.ordinal }
+        found
     }
     suspend fun verify(model: DeviceModel): ModelFile = withContext(Dispatchers.IO) {
         val record = current(model) ?: throw IllegalStateException("Import a model first")
