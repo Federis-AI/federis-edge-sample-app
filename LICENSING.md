@@ -1,0 +1,9 @@
+# Sample licensing
+
+First-party Federis Edge Community Sample code, copyright AI Arsenal Private Limited, is offered in this candidate under the unmodified PolyForm Small Business License 1.0.0 (`LICENSE`) and the additional personal/developer grant (`ADDITIONAL_PERMISSIONS.md`). This candidate adopts the public community repository's licensing model. The final publication decision remains with the release owner. Existing independently valid prior grants are preserved; this does not relicense the separate private SDK checkout or revoke its MIT grants.
+
+The SDK is independently obtained from the exact public 0.1.0-preview.5 release and retains its upstream LICENSE, ADDITIONAL_PERMISSIONS.md, NOTICE and third-party notices. The sample is not a commercial sublicense for nonqualifying organizations. Each downstream use must independently fit the applicable grants or have separately executed rights from AI Arsenal Private Limited. The project is source-available, not OSI-approved open source.
+
+Third-party components retain their licenses. The pinned Kotlin JVM library has a narrow upstream BSL-1.0 component review; this source-only sample does not carry forward or grant that redistribution exception. release-policy.json excludes SDK/dependency binaries and APK publication. Consumers independently obtaining/building the SDK must review its exact upstream terms and dependency notices. No generic BSL authorization, native runtime redistribution, model redistribution or GPU/NPU clearance is conveyed.
+
+Only source publication is being prepared. No production signing key, APK release, package publication or visibility change is authorized by the files in this candidate. Source/preflight checks and technical tests do not establish documentary ownership, broad safety or production suitability. Maintainers must review contributor rights before acceptance; see CONTRIBUTING.md.

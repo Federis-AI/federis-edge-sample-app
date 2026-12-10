@@ -1,0 +1,17 @@
+{
+  "native_runtime_distribution": false,
+  "model_distribution": false,
+  "publication_authorized": false,
+  "kotlin_bsl_exception": {
+    "status": "not-granted-external-dependencies-not-redistributed",
+    "coordinate": "org.jetbrains.kotlin:kotlin-stdlib:2.4.0",
+    "sha256": "ccb14ff83fabcb11458b798dbc9824748ccdffeec79c9aba789e6ed1cda86b1c",
+    "scope": "Only three Boost-derived JVM inverse hyperbolic functions recorded in the public SDK review",
+    "upstream_review": "https://github.com/Federis-AI/federis-edge-community/blob/9f417bbd287338a9fcf87b5ec9a144e3542e37f4/third-party/kotlin-stdlib-NOTICE.md",
+    "disposition": "No Kotlin or SDK implementation is included in the sample source archive. Upstream artifact review remains with the independently obtained SDK/dependencies. No new exception or APK distribution clearance is granted here."
+  },
+  "scope": "sample-app-source-only",
+  "sdk_distribution": false,
+  "dependency_binary_distribution": false,
+  "apk_distribution": false
+}
