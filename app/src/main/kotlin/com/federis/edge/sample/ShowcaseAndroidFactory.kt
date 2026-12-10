@@ -5,6 +5,8 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import com.federis.edge.*
 import com.federis.edge.android.*
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.security.KeyPairGenerator
@@ -14,7 +16,9 @@ import java.security.Signature
 import java.security.spec.ECGenParameterSpec
 
 object ShowcaseAndroidFactory {
-    suspend fun create(context: Context, registry: DeviceRuntimeRegistry, probe: RuntimeProbe): ShowcaseController = withContext(Dispatchers.IO) {
+    suspend fun create(context: Context, registry: DeviceRuntimeRegistry, probe: RuntimeProbe): ShowcaseController {
+        var created: ShowcaseController? = null
+        try { return withContext(Dispatchers.IO) {
         val keystore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
         val alias = "federis-edge.showcase-signing"
         if (!keystore.containsAlias(alias)) {
@@ -41,7 +45,11 @@ object ShowcaseAndroidFactory {
             val verifier = SignedPolicyVerifier(mapOf("showcase-key" to keystore.getCertificate(alias).publicKey), stores.encryptedState("policy"), clock)
             val sdk = FederisEdge.initialize(DeviceRuntimeRegistry.config(), bundle, verifier, registry.providers(),
                 ShowcaseDefinition.guards(), ShowcaseDefinition.contexts(), AndroidResourceProbe(context.applicationContext), gate, clock)
-            ShowcaseController(sdk, policy, bundle, signer, audit, gate, probe, clock, realDevices = true)
+            ShowcaseController(sdk, policy, bundle, signer, audit, gate, probe, clock, realDevices = true).also { created = it }
         } catch (e: Exception) { audit.close(); throw e }
+        } } catch (cancelled: CancellationException) {
+            withContext(NonCancellable + Dispatchers.IO) { created?.close() }
+            throw cancelled
+        }
     }
 }

@@ -59,11 +59,16 @@ class MainActivity : Activity() {
         runtimeReady = false
         val previous = controller; controller = null
         val previousHost = host; host = null
-        try { previous?.close() } finally { previousHost?.close() }
+        withContext(NonCancellable + Dispatchers.IO) { try { previous?.close() } finally { previousHost?.close() } }
         val created = ShowcaseAndroidFactory.create(applicationContext, registry, probe)
-        if (!currentCoroutineContext().isActive) { created.close(); return@perform }
-        controller = created
-        withContext(Dispatchers.Main) { runtimeMessage = "Policy ready. No runtime is loaded. The public build includes no inference engine or weights." }
+        var installed = false
+        try {
+            withContext(Dispatchers.Main) {
+                if (isDestroyed) throw CancellationException()
+                controller = created; installed = true
+                runtimeMessage = "Policy ready. No runtime is loaded. The public build includes no inference engine or weights."
+            }
+        } finally { if (!installed) withContext(NonCancellable + Dispatchers.IO) { created.close() } }
     }
     private fun loadHost() = perform {
         val sdk = controller ?: return@perform
