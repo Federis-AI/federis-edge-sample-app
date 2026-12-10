@@ -1,0 +1,46 @@
+{
+  "date": "2026-12-10",
+  "scope": "sample-app-source-only",
+  "verified_code_commit": "d76a2c67ddd00dd6e2c75fb1261cb3f7fa125a4c",
+  "verified_app_tree": "dd35237a301de5b8331c2439131505835b9583d0",
+  "sdk": {
+    "repository": "https://github.com/Federis-AI/federis-edge-community",
+    "version": "0.1.0-preview.5",
+    "commit": "9f417bbd287338a9fcf87b5ec9a144e3542e37f4",
+    "location": "independently obtained external checkout; no SDK source or binaries in sample"
+  },
+  "local_checks": {
+    "fresh_clone": true,
+    "jvm_checks": 60,
+    "debug_release_builds": true,
+    "native_ui_test_compilation": true,
+    "lint": true,
+    "source_boundary": true,
+    "gitleaks_tree_history_archive": "no findings",
+    "apk_inspection": "no native libraries, weights or network/SMS/audio/gallery permissions",
+    "negative_sdk_and_source_release_gates": true
+  },
+  "hosted_ci": {
+    "url": "https://github.com/Federis-AI/federis-edge-sample-app/actions/runs/48474587899",
+    "conclusion": "success",
+    "jobs": {
+      "source": "success",
+      "android": "success",
+      "release-readiness": "success"
+    }
+  },
+  "publication": {
+    "repository_private": true,
+    "main_unchanged": true,
+    "visibility_changed": false,
+    "sdk_or_dependency_binary_distribution": false,
+    "apk_distribution": false,
+    "new_license_exception_granted": false,
+    "community_readme_patch_applied": false
+  },
+  "limits": [
+    "No native UI/device/model or file-provider acceptance claimed",
+    "Original private history must remain separate from public source snapshot",
+    "Final owner publication authorization is separate"
+  ]
+}
