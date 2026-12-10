@@ -1,0 +1,61 @@
+name: Community sample verification
+on:
+  pull_request:
+  push:
+    branches: [main, 'codex/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: sample-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: python3 scripts/verify_source.py
+      - run: bash scripts/scan_secrets.sh
+      - name: Verify contribution sign-offs
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          python3 scripts/verify_dco.py --self-test
+          if [ "$EVENT_NAME" = pull_request ]; then python3 scripts/verify_dco.py "$BASE" "$HEAD"; fi
+  android:
+    needs: source
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Build from pinned public SDK
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0"
+          sdk_root="$RUNNER_TEMP/federis-edge-community"
+          sdk_commit=$(python3 -c 'import json; print(json.load(open("community-sdk.lock.json"))["commit"])')
+          git clone --no-checkout https://github.com/Federis-AI/federis-edge-community.git "$sdk_root"
+          git -C "$sdk_root" checkout --detach "$sdk_commit"
+          "$sdk_root/packages/android/gradlew" -p "$sdk_root/packages/android" -PfederisDeveloperPreview=true verifyRuntimeDependencies :core:publishSdkPublicationToSdkBundleRepository :platform:publishSdkPublicationToSdkBundleRepository :cloud:publishSdkPublicationToSdkBundleRepository :catalog:publishSdkPublicationToSdkBundleRepository :rag:publishSdkPublicationToSdkBundleRepository :vector:publishSdkPublicationToSdkBundleRepository :assistant:publishSdkPublicationToSdkBundleRepository --console=plain
+          export FEDERIS_SDK_MAVEN_REPO="$sdk_root/packages/android/build/developer-preview-5/sdk-bundle/maven"
+          python3 scripts/verify_sdk.py
+          ./gradlew verifySample --console=plain
+          python3 scripts/verify_apk.py
+  release-readiness:
+    needs: [source, android]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python3 scripts/verify_release.py

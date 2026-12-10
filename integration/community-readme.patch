@@ -1,0 +1,13 @@
+--- a/README.md
++++ b/README.md
+@@ -5,6 +5,10 @@
+ Federis Edge by [Federis AI](https://federis.in) is a runtime-independent mobile AI governance SDK for Android and iOS. Bring a separately licensed on-device runtime or an explicitly configured cloud provider. Signed policy, context, input/output guards, limits and audit govern the buffered result.
+ 
+ **0.1.0-preview.5 — combined private review candidate.** No production, compliance, device or complete safety certification. No runtime, weights, native inference libraries, cloud service or private sample app is distributed. The preview is source-available under PolyForm Small Business with additional personal/developer permissions; nonqualifying enterprise use requires commercial rights. See [licensing](LICENSING.md).
++
++## Android sample application
++
++The [Federis Edge Community Android Sample](https://github.com/Federis-AI/federis-edge-sample-app) demonstrates actual SDK preflight, literal policy/guard examples, encrypted audit metadata, real-input employee report forms and manual transaction analysis. Sample `0.7.0-preview.1` pins SDK `0.1.0-preview.5` at `9f417bbd287338a9fcf87b5ec9a144e3542e37f4`. Its default build includes no inference engine, native libraries, weights or Internet/SMS/audio/gallery permissions. Employee report generation requires an independently licensed host runtime; no scripted model answer is substituted. See the sample's host-runtime guide and source-available license terms.
+ 
+ ## Android
+ 

@@ -1,0 +1,6 @@
+<resources>
+  <item name="enterprise_case" type="id"/>
+  <item name="enterprise_input" type="id"/>
+  <item name="enterprise_question" type="id"/>
+  <item name="enterprise_generate" type="id"/>
+</resources>

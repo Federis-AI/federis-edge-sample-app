@@ -1,0 +1,16 @@
+{
+  "repository": "Federis-AI/federis-edge-community",
+  "version": "0.1.0-preview.5",
+  "commit": "9f417bbd287338a9fcf87b5ec9a144e3542e37f4",
+  "url": "https://github.com/Federis-AI/federis-edge-community/releases/download/0.1.0-preview.5/federis-edge-source-0.1.0-preview.5-combined.zip",
+  "sha256": "a2e011f26d0e8fcfb9931966dd2cf35c6f9b7ba5bb7a5ee38a91e98cedd9a8e5",
+  "modules": [
+    "core",
+    "platform",
+    "cloud",
+    "catalog",
+    "rag",
+    "vector",
+    "assistant"
+  ]
+}

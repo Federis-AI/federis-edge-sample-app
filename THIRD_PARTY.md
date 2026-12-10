@@ -1,0 +1,7 @@
+# Third-party inventory
+
+The exact application graph is `docs/runtime-coordinates.txt`; `verifyPublicDependencies` rejects additions or missing entries. All seven Federis modules must be obtained separately from public SDK 0.1.0-preview.5 and preserve their upstream PolyForm/additional terms and embedded notices. No SDK source or binary artifacts, including the private development bundle, are distributed here.
+
+Kotlin 2.4.0 / coroutines 1.10.2, JetBrains annotations 23.0.0, Gson 2.14.0 and Error Prone annotations 2.48.0 match the upstream reviewed inventory. Retained texts and attribution are in `third-party/`. See `third-party/kotlin-stdlib-NOTICE.md` and `release-policy.json` for the narrowly pinned BSL-1.0 upstream review. This source-only repository does not redistribute the Kotlin JAR or grant a new exception; no APK/dependency binary publication is cleared. Do not infer clearance solely from a Maven Apache declaration.
+
+The official Gradle 8.14.3 wrapper is the only binary in the source snapshot and retains its embedded license. Its distribution is separately downloaded with a pinned checksum. Kotlin/AGP, build-only R8 9.5.23, JDK and Android platform tools are independently obtained development tools; no Android SDK or third-party dependency binary is vendored. There is no LiteRT, ML Kit, llama.cpp, native .so, model weight or SDK development bundle in the source release. No model/runtime terms are approved by this candidate.
