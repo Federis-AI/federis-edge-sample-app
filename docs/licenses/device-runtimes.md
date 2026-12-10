@@ -14,7 +14,7 @@ Artifact/POM: https://dl.google.com/dl/android/maven2/com/google/ai/edge/litertl
 
 ## ML Kit — user-authorized optional sample exception
 
-User explicitly approved optional ML Kit in the sample on 2026-10-12 after disclosure of separate terms and usage metrics. This does not change core licensing rules. `com.google.mlkit:genai-prompt:1.0.0-beta4` has ML Kit Terms of Service, not an Apache/MIT/BSD license. Google Play services dependencies also use Google terms. Keep them in the optional `mlkit` sample flavor; the `offline` flavor excludes them.
+User explicitly approved optional ML Kit in the sample on 2026-10-12 after disclosure of separate terms and usage metrics. This does not change core licensing rules. `com.google.mlkit:genai-prompt:1.0.0-beta4` has ML Kit Terms of Service, not an Apache/MIT/BSD license. Google Play services dependencies also use Google terms. They are reached only through the optional SDK adapter `com.federis.edge:mlkit` (held out of the default community SDK build, `-PfederisGeminiNano=true`) and enter the sample only with `-PenableGeminiNano=true`; default builds exclude them. Internet permission is the independent `online` flavor.
 
 - https://developers.google.com/ml-kit/terms
 - https://developers.google.com/ml-kit/genai-terms

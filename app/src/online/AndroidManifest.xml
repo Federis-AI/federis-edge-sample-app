@@ -1,0 +1,5 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- online flavor only: Hugging Face catalog/downloads after in-app opt-in (and any host cloud broker).
+         Independent of Gemini Nano; local inference never needs network. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+</manifest>

@@ -1,0 +1,6 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <!-- offline flavor: OS-enforced no network, whatever the optional adapters bring in.
+         ML Kit (-PenableGeminiNano=true) merges INTERNET via com.google.android.datatransport:transport-backend-cct;
+         AICore inference runs in the system service and does not need this app's network permission. -->
+    <uses-permission android:name="android.permission.INTERNET" tools:node="remove"/>
+</manifest>

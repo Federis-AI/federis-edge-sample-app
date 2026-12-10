@@ -4,7 +4,6 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.graphics.Color
 import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Bundle
 import android.view.View
@@ -20,14 +19,10 @@ class MainActivity : Activity() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     @Volatile private var controller: ShowcaseController? = null
     private lateinit var scroll: ScrollView
+    private lateinit var tabStrip: HorizontalScrollView
+    private val tabButtons = mutableListOf<Button>()
     private lateinit var body: LinearLayout
     private lateinit var status: TextView
-    private var memeIdea = "When the meeting could have been an email"
-    private var memeTemplate = 0
-    private var memeCaptions: MemeCaptions? = null
-    private var memeMessage: String? = null
-    private var pendingMemeExport: MemeCaptions? = null
-    private var pendingMemeTemplate = 0
     private var governanceExample = GovernanceExample.SECRET
     private var exampleMessage: String? = null
     private var exampleActivated: GovernanceExample? = null
@@ -42,10 +37,10 @@ class MainActivity : Activity() {
     private val runtimes = DeviceRuntimeRegistry(probe)
     private lateinit var modelFiles: ModelFiles
     private var nano: NanoAccess? = null
-    private var modelChoice = DeviceModel.E2B
+    private val modelChoice = DeviceModel.IMPORTED
     private var useGpu = false
     private var importingModel: DeviceModel? = null
-    private var modelMessage = "No model loaded. Choose a file or explicitly enable ML Kit."
+    private var modelMessage = if (NanoFactory.included) "No model loaded. Choose a file or explicitly enable ML Kit." else "No model loaded. Choose a file or find one on Hugging Face."
     private var nanoMessage = "Not checked"
     private var modelJob: Job? = null
     private var scenario = ShowcaseScenario.APPROVED
@@ -66,31 +61,36 @@ class MainActivity : Activity() {
     private var busy = false
     private var unavailable = false
     private lateinit var catalogScreen: ModelCatalogScreen
+    private lateinit var performance: DevicePerformance
     private lateinit var vectorScreen: VectorDatabaseScreen
     private var catalogIdentity: String? = null
-    private val ink = Color.rgb(23, 60, 103)
-    private val muted = Color.rgb(83, 101, 119)
-    private val accent = Color.rgb(0, 119, 103)
-    private val paper = Color.rgb(244, 247, 250)
+    private val style by lazy { Ui(this) }
+    private val ink get() = style.ink
+    private val muted get() = style.muted
+    private val accent get() = style.accent
+    private val paper get() = style.paper
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         modelFiles = ModelFiles(applicationContext)
         vectorScreen = VectorDatabaseScreen(this, { ui { render() } }, { operation -> modelAction(operation) })
-        catalogScreen = ModelCatalogScreen(this, { ui { render() } }, { operation -> modelAction(operation) }, { downloaded, backend ->
+        performance = DevicePerformance(applicationContext)
+        catalogScreen = ModelCatalogScreen(this, performance, { ui { render() } }, { operation -> modelAction(operation) }, { downloaded, backend ->
             runtimes.unload()
             val device = com.federis.edge.android.AndroidDeviceProfiler.inspect(applicationContext)
             var owned: LoadedDeviceRuntime? = null
             try {
                 val configured = catalogScreen.provisioner.configureModel(downloaded, device,
                     com.federis.edge.catalog.RuntimeSupport.LITERT_TEXT, backend, com.federis.edge.catalog.LocalModelLoader { config ->
-                        val delegate = LiteRtLoadedRuntime(com.federis.edge.litert.LiteRtRuntime.load(config.file.absolutePath,
-                            java.io.File(cacheDir, "hf-${config.artifact.sha256.take(12)}").apply { mkdirs() }.absolutePath,
-                            config.backend == com.federis.edge.catalog.Accelerator.GPU))
+                        val delegate = LiteRtRuntime.loader(cacheDir).load(config)
                         object : LoadedDeviceRuntime {
                             override suspend fun generate(input: String, limits: Limits, output: OutputSink): Int {
                                 probe.calls.incrementAndGet(); probe.lastInput = input
-                                return delegate.generate(input, limits, output)
+                                return delegate.generate(input, limits, output).also {
+                                    // Real governed run: record measured decode speed for device recommendations.
+                                    (delegate as? LiteRtRuntime)?.lastDecode?.let { stats -> performance.record(downloaded.artifact.sha256,
+                                        downloaded.artifact.sizeBytes, backend, stats.tokensPerSecond, stats.tokens) }
+                                }
                             }
                             override suspend fun close() = delegate.close()
                         }.also { owned = it }
@@ -103,13 +103,6 @@ class MainActivity : Activity() {
                 ui { status.text = modelMessage }
             } finally { withContext(NonCancellable) { owned?.close() } }
         }, { identity -> runtimes.selected == DeviceModel.CATALOG && catalogIdentity == identity }, { modelJob?.cancel() })
-        memeIdea = savedInstanceState?.getString("memeIdea") ?: memeIdea
-        memeTemplate = savedInstanceState?.getInt("memeTemplate") ?: 0
-        pendingMemeTemplate = savedInstanceState?.getInt("pendingMemeTemplate") ?: 0
-        val exportTop = savedInstanceState?.getString("exportTop")
-        val exportBottom = savedInstanceState?.getString("exportBottom")
-        if (exportTop != null && exportBottom != null) pendingMemeExport = MemeCaptions(exportTop, exportBottom)
-        modelChoice = savedInstanceState?.getString("modelChoice")?.let { runCatching { DeviceModel.valueOf(it) }.getOrNull() }?.takeIf { it != DeviceModel.NANO } ?: DeviceModel.E2B
         importingModel = savedInstanceState?.getString("importingModel")?.let { runCatching { DeviceModel.valueOf(it) }.getOrNull() }
         useGpu = savedInstanceState?.getBoolean("useGpu") ?: false
         page = savedInstanceState?.getInt("page", 4) ?: 4
@@ -118,8 +111,10 @@ class MainActivity : Activity() {
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(paper) }
         root.setOnApplyWindowInsetsListener { view, insets ->
             if (Build.VERSION.SDK_INT >= 30) {
+                // Keyboard-safe: the IME inset shrinks the scroll area so a focused input stays visible.
                 val system = insets.getInsets(WindowInsets.Type.systemBars())
-                view.setPadding(system.left, system.top, system.right, system.bottom)
+                val ime = insets.getInsets(WindowInsets.Type.ime())
+                view.setPadding(system.left, system.top, system.right, maxOf(system.bottom, ime.bottom))
             } else {
                 @Suppress("DEPRECATION")
                 view.setPadding(insets.systemWindowInsetLeft, insets.systemWindowInsetTop, insets.systemWindowInsetRight, insets.systemWindowInsetBottom)
@@ -134,17 +129,18 @@ class MainActivity : Activity() {
         headings.addView(status); header.addView(headings, LinearLayout.LayoutParams(0, -2, 1f)); root.addView(header)
         val tabs = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(dp(8), dp(6), dp(8), dp(6)); setBackgroundColor(Color.WHITE) }
         for ((index, title) in resources.getStringArray(R.array.tabs).withIndex()) {
-            val tab = Button(this).apply { text = title; textSize = 11f; isAllCaps = false; minWidth = 0; minimumWidth = 0; setPadding(0, 0, 0, 0); setTextColor(ink); background = shape(Color.WHITE, 0f) }
+            val tab = Button(this).apply { text = title; textSize = 11f; isAllCaps = false; minWidth = 0; minimumWidth = 0; setPadding(0, 0, 0, 0); stateListAnimator = null }
+            tabButtons += tab
             tab.setOnClickListener { page = index; render(); scroll.smoothScrollTo(0, 0) }
-            tabs.addView(tab, LinearLayout.LayoutParams(dp(86), dp(44)))
+            tabs.addView(tab, LinearLayout.LayoutParams(dp(86), dp(40), 1f).apply { marginStart = dp(2); marginEnd = dp(2) })
         }
-        val tabStrip = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(tabs) }
+        val tabStrip = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; isFillViewport = true; setBackgroundColor(Color.WHITE); addView(tabs) }
         root.addView(tabStrip)
-        tabStrip.post { tabStrip.smoothScrollTo(maxOf(0, page.coerceAtMost(6) * dp(86) - dp(86)), 0) }
+        this.tabStrip = tabStrip
         scroll = ScrollView(this).apply { isFillViewport = true; clipToPadding = false }
         body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(12), dp(16), dp(24)) }
         scroll.addView(body); root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f)); setContentView(root)
-        window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN)
+        window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN or android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         render(); initialize()
     }
     private fun initialize() {
@@ -159,50 +155,65 @@ class MainActivity : Activity() {
             catch (_: Exception) { ui { unavailable = true; status.setText(R.string.init_denied); render() } }
         }
     }
+    /** Sub-screens highlight the tab they were opened from. */
+    private fun activeTab() = when (page) { 7, 10 -> 4; 8, 9 -> 1; else -> page }
+    private fun highlightTabs() {
+        val active = activeTab()
+        tabButtons.forEachIndexed { index, tab ->
+            val selected = index == active
+            tab.background = if (selected) shape(ink, 10f) else shape(Color.WHITE, 0f)
+            tab.setTextColor(if (selected) Color.WHITE else ink)
+            tab.setTypeface(null, if (selected) Typeface.BOLD else Typeface.NORMAL)
+            tab.isSelected = selected
+        }
+        tabButtons.getOrNull(active)?.let { tab -> tabStrip.post { tabStrip.smoothScrollTo(maxOf(0, tab.left - dp(86)), 0) } }
+    }
     private fun render() {
+        highlightTabs()
         body.removeAllViews()
         if (unavailable) {
             val card = card(); card.addView(label(getString(R.string.init_denied), 16f, ink, true))
             card.addView(label(getString(R.string.init_help), 14f, muted))
             card.addView(action(R.string.retry, enabled = true) { initialize() }); return
         }
-        when (page) { 10 -> vectorScreen.render(body, busy) { page = 4; render() }; 0 -> playground(); 1 -> policy(); 2 -> audit(); 3 -> integration(); 5 -> memes(); 6 -> everydayTools(); 8 -> governanceEditor(); 9 -> governanceExamples(); 7 -> catalogScreen.render(body, busy) { page = 4; render() }; else -> settings() }
+        when (page) { 10 -> vectorScreen.render(body, busy) { page = 4; render() }; 0 -> playground(); 1 -> policy(); 2 -> audit(); 3 -> integration(); 5 -> everydayTools(); 8 -> governanceEditor(); 9 -> governanceExamples(); 7 -> catalogScreen.render(body, busy) { page = 4; render() }; else -> settings() }
         body.addView(label(getString(R.string.footer), 11f, muted).apply { setPadding(dp(4), dp(16), dp(4), 0) })
     }
     private fun settings() {
-        val local = card()
-        local.addView(label(getString(R.string.models_title), 25f, ink, true))
-        local.addView(label(getString(R.string.models_intro), 14f, muted))
-        local.addView(action(R.string.open_vector_database) { page = 10; render(); scroll.smoothScrollTo(0, 0) })
-        local.addView(action(R.string.open_model_catalog) { page = 7; render(); scroll.smoothScrollTo(0, 0) })
-        val choice = Spinner(this).apply {
-            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, listOf("Gemma 4 E2B", "Gemma 4 E4B"))
-            setSelection(if (modelChoice == DeviceModel.E4B) 1 else 0); isEnabled = !busy
-        }
-        choice.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-            override fun onNothingSelected(parent: AdapterView<*>?) = Unit
-            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
-                val selected = if (position == 0) DeviceModel.E2B else DeviceModel.E4B
-                if (modelChoice != selected) { modelChoice = selected; render() }
-            }
-        }
-        local.addView(choice)
-        local.addView(CheckBox(this).apply {
+        val active = card()
+        active.addView(label(getString(R.string.models_title), 25f, ink, true))
+        active.addView(label(getString(R.string.models_intro), 14f, muted))
+        active.addView(label(modelMessage, 15f, if (runtimes.selected != null) accent else ink, true))
+        val imported = modelFiles.current(modelChoice)
+        active.addView(label(if (imported == null) getString(R.string.no_imported_model)
+            else getString(R.string.imported_model, imported.bytes / 1_048_576, imported.sha256), 11f, muted).apply { setTextIsSelectable(imported != null) })
+        active.addView(CheckBox(this).apply {
             setText(R.string.use_gpu); isChecked = useGpu; isEnabled = !busy
             setOnCheckedChangeListener { _, checked -> useGpu = checked }
         })
-        modelFiles.current(modelChoice)?.let {
-            local.addView(label(getString(R.string.imported_model, it.bytes / 1_048_576, it.sha256), 11f, muted).apply { setTextIsSelectable(true) })
-        }
-        local.addView(label(modelMessage, 13f, ink))
-        local.addView(label(getString(R.string.model_folder_notice), 12f, muted))
-        local.addView(action(R.string.model_folder) {
-            @Suppress("DEPRECATION")
-            startActivityForResult(android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
-                addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
-            }, 202)
+        style.row(active, action(R.string.load_model, enabled = !busy && controller != null && imported != null) {
+            val selected = modelChoice; val gpu = useGpu
+            modelAction {
+                modelMessage = "Verifying model fingerprint…"; ui { render() }
+                val file = modelFiles.verify(selected)
+                runtimes.unload()
+                val cache = java.io.File(cacheDir, "litert-${selected.name}-${file.sha256.take(12)}").apply { mkdirs() }
+                modelMessage = "Loading ${selected.modelId} on ${if (gpu) "GPU" else "CPU"}…"; ui { render() }
+                val loaded = LiteRtRuntime.load(file.file.absolutePath, cache.absolutePath, gpu)
+                activate(selected, loaded)
+            }
+        }, action(R.string.unload_model, enabled = !busy && runtimes.selected != null, secondary = true) {
+            modelAction { runtimes.unload(); modelMessage = "Model unloaded; inference is blocked" }
         })
-        local.addView(action(R.string.import_model) {
+        active.addView(action(R.string.remove_model, enabled = !busy && imported != null, secondary = true) {
+            modelAction { runtimes.unload(); modelFiles.remove(modelChoice); modelMessage = "Imported model removed" }
+        })
+        if (busy && modelJob != null) active.addView(action(R.string.cancel_loading, enabled = true) { modelJob?.cancel() })
+        val add = card()
+        add.addView(label(getString(R.string.add_model_title), 20f, ink, true))
+        add.addView(label(getString(R.string.add_model_intro), 13f, muted))
+        add.addView(action(R.string.open_model_catalog) { page = 7; catalogScreen.opened(); render(); scroll.smoothScrollTo(0, 0) })
+        add.addView(action(R.string.import_model, secondary = true) {
             AlertDialog.Builder(this).setTitle(R.string.import_model).setMessage(R.string.model_identity_notice)
                 .setPositiveButton(R.string.select_file) { _, _ ->
                     importingModel = modelChoice
@@ -215,21 +226,21 @@ class MainActivity : Activity() {
                     }, 200)
                 }.setNegativeButton(android.R.string.cancel, null).show()
         })
-        local.addView(action(R.string.load_model, enabled = !busy && controller != null && modelFiles.current(modelChoice) != null) {
-            val selected = modelChoice; val gpu = useGpu
-            modelAction {
-                modelMessage = "Verifying model fingerprint…"; ui { render() }
-                val file = modelFiles.verify(selected)
-                runtimes.unload()
-                val cache = java.io.File(cacheDir, "litert-${selected.name}-${file.sha256.take(12)}").apply { mkdirs() }
-                modelMessage = "Loading ${selected.modelId} on ${if (gpu) "GPU" else "CPU"}…"; ui { render() }
-                val loaded = LiteRtLoadedRuntime(com.federis.edge.litert.LiteRtRuntime.load(file.file.absolutePath, cache.absolutePath, gpu))
-                activate(selected, loaded)
-            }
+        add.addView(action(R.string.model_folder, secondary = true) {
+            @Suppress("DEPRECATION")
+            startActivityForResult(android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
+                addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+            }, 202)
         })
-        local.addView(action(R.string.remove_model) { modelAction { runtimes.unload(); modelFiles.remove(modelChoice); modelMessage = "Imported model removed" } })
-        local.addView(action(R.string.unload_model) { modelAction { runtimes.unload(); modelMessage = "Model unloaded; inference is blocked" } })
-        if (busy && modelJob != null) local.addView(action(R.string.cancel_loading, enabled = true) { modelJob?.cancel() })
+        add.addView(label(getString(R.string.model_folder_notice), 12f, muted))
+        val more = card()
+        more.addView(label(getString(R.string.vector_title), 16f, ink, true))
+        more.addView(action(R.string.open_vector_database, secondary = true) { page = 10; render(); scroll.smoothScrollTo(0, 0) })
+        settingsNano()
+    }
+    private fun settingsNano() {
+        // Gemini Nano card exists only in -PenableGeminiNano=true builds.
+        if (!NanoFactory.included) return
         val system = card()
         system.addView(label(getString(R.string.nano_title), 20f, ink, true))
         system.addView(label(getString(R.string.nano_privacy), 13f, muted))
@@ -254,15 +265,19 @@ class MainActivity : Activity() {
     private fun autoLoadModels() {
         modelAction {
             try {
-                for ((model, uri) in modelFiles.discover()) {
+                // One import slot: discovery imports only when the folder holds exactly one .litertlm file.
+                val found = modelFiles.discover()
+                if (found.size > 1 && modelFiles.current(modelChoice) == null)
+                    modelMessage = "${found.size} .litertlm files in the model folder. Choose one with Select model from Downloads or other files."
+                found.singleOrNull()?.let { (model, uri) ->
                     if (modelFiles.current(model) == null) {
-                        modelMessage = "Importing discovered ${model.modelId}…"; ui { render() }
+                        modelMessage = "Importing discovered model file…"; ui { render() }
                         modelFiles.import(model, uri) { }
                     }
                 }
             } catch (e: CancellationException) { throw e }
             catch (_: Exception) { modelMessage = "Model folder access unavailable. Select the folder again." }
-            for (model in listOf(DeviceModel.E2B, DeviceModel.E4B)) {
+            for (model in listOf(DeviceModel.IMPORTED)) {
                 val file = modelFiles.current(model) ?: continue
                 val memory = android.app.ActivityManager.MemoryInfo()
                 getSystemService(android.app.ActivityManager::class.java).getMemoryInfo(memory)
@@ -274,11 +289,10 @@ class MainActivity : Activity() {
                     val verified = modelFiles.verify(model)
                     val cache = java.io.File(cacheDir, "litert-${model.name}-${verified.sha256.take(12)}").apply { mkdirs() }
                     modelMessage = "Automatically loading ${model.modelId} on CPU…"; ui { render() }
-                    activate(model, LiteRtLoadedRuntime(com.federis.edge.litert.LiteRtRuntime.load(verified.file.absolutePath, cache.absolutePath, false)))
-                    modelChoice = model
+                    activate(model, LiteRtRuntime.load(verified.file.absolutePath, cache.absolutePath, false))
                     return@modelAction
                 } catch (e: CancellationException) { throw e }
-                catch (_: Exception) { modelMessage = "Local model could not load; checking the next available model." }
+                catch (_: Exception) { modelMessage = "Imported model could not load. Check that it is a compatible LiteRT-LM file." }
             }
             if (NanoFactory.included) {
                 if (nano == null) nano = NanoFactory.create(applicationContext)
@@ -287,7 +301,7 @@ class MainActivity : Activity() {
                     activate(DeviceModel.NANO, nano!!.load()); return@modelAction
                 }
             }
-            modelMessage = "No model could be loaded automatically. Import a compatible model or check ML Kit availability."
+            modelMessage = if (NanoFactory.included) "No model could be loaded automatically. Import a compatible model or check ML Kit availability." else "No model could be loaded automatically. Import a compatible model."
         }
     }
     private suspend fun activate(model: DeviceModel, loaded: LoadedDeviceRuntime) {
@@ -316,25 +330,6 @@ class MainActivity : Activity() {
             }
             return
         }
-        if (requestCode == 201) {
-            val captions = pendingMemeExport
-            pendingMemeExport = null
-            if (resultCode == RESULT_OK && captions != null) data?.data?.let { uri ->
-                val template = pendingMemeTemplate
-                perform(requireController = false) {
-                    withContext(Dispatchers.IO) {
-                        val bitmap = MemeRenderer.render(captions, template)
-                        try {
-                            contentResolver.openOutputStream(uri, "wt")?.use { stream ->
-                                check(bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, stream))
-                            } ?: error("Cannot open selected destination")
-                        } finally { bitmap.recycle() }
-                    }
-                    ui { memeMessage = getString(R.string.meme_saved) }
-                }
-            }
-            return
-        }
         if (requestCode == 200 && resultCode == RESULT_OK) data?.data?.let { uri ->
             val selected = importingModel ?: modelChoice
             importingModel = null
@@ -357,7 +352,7 @@ class MainActivity : Activity() {
         val selection = card()
         selection.addView(label(getString(R.string.choose_scenario), 14f, ink, true))
         val names = resources.getStringArray(R.array.scenario_names)
-        val spinner = Spinner(this).apply { id = R.id.scenario_selector }
+        val spinner = Spinner(this, Spinner.MODE_DIALOG).apply { id = R.id.scenario_selector }
         spinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, names.toList())
         spinner.setSelection(scenario.ordinal); spinner.isEnabled = !busy
         spinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
@@ -424,73 +419,12 @@ class MainActivity : Activity() {
         }
         val flow = card(); flow.addView(label(getString(R.string.flow_title), 14f, ink, true)); flow.addView(label(getString(R.string.flow_body), 13f, muted))
     }
-    private fun memes() {
-        val editor = card()
-        editor.addView(label(getString(R.string.meme_title), 25f, ink, true))
-        editor.addView(label(getString(R.string.meme_intro), 14f, muted))
-        if (runtimes.selected == null) editor.addView(label(getString(R.string.meme_load_first), 14f, accent))
-        val idea = EditText(this).apply {
-            hint = getString(R.string.meme_hint); setText(memeIdea); minLines = 2; maxLines = 6
-            filters = arrayOf(android.text.InputFilter.LengthFilter(MemeCreator.MAX_IDEA_BYTES))
-            isEnabled = !busy
-            addTextChangedListener(object : android.text.TextWatcher {
-                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
-                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) { memeIdea = s.toString() }
-                override fun afterTextChanged(s: android.text.Editable?) = Unit
-            })
-        }
-        editor.addView(idea)
-        val templates = Spinner(this).apply {
-            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, resources.getStringArray(R.array.meme_templates))
-            setSelection(memeTemplate); isEnabled = !busy
-            onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-                override fun onNothingSelected(parent: AdapterView<*>?) = Unit
-                override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
-                    if (memeTemplate != position) { memeTemplate = position; render() }
-                }
-            }
-        }
-        editor.addView(templates)
-        editor.addView(action(R.string.meme_generate, enabled = !busy && controller != null && runtimes.selected != null) {
-            val value = memeIdea.trim()
-            memeCaptions = null; memeMessage = null
-            if (value.isBlank() || value.toByteArray(Charsets.UTF_8).size > MemeCreator.MAX_IDEA_BYTES) {
-                memeMessage = getString(R.string.meme_invalid_idea); render()
-            } else perform {
-                val result = MemeCreator.create(controller!!, value)
-                ui {
-                    when (result) {
-                        is MemeResult.Ready -> memeCaptions = result.captions
-                        is MemeResult.Denied -> memeMessage = getString(R.string.meme_denied, result.reason)
-                        MemeResult.InvalidFormat -> memeMessage = getString(R.string.meme_invalid_output)
-                    }
-                }
-            }
-        })
-        if (busy) editor.addView(action(R.string.cancel, enabled = true, secondary = true) { controller?.cancel() })
-        memeMessage?.let { editor.addView(label(it, 14f, accent)) }
-        memeCaptions?.let { captions ->
-            val preview = card()
-            preview.addView(ImageView(this).apply {
-                setImageBitmap(MemeRenderer.render(captions, memeTemplate)); adjustViewBounds = true
-                contentDescription = "${captions.top}. ${captions.bottom}"
-            }, LinearLayout.LayoutParams(-1, -2))
-            preview.addView(action(R.string.meme_save) {
-                pendingMemeExport = captions; pendingMemeTemplate = memeTemplate
-                @Suppress("DEPRECATION")
-                startActivityForResult(android.content.Intent(android.content.Intent.ACTION_CREATE_DOCUMENT).apply {
-                    addCategory(android.content.Intent.CATEGORY_OPENABLE); type = "image/png"
-                    putExtra(android.content.Intent.EXTRA_TITLE, "federis-meme.png")
-                }, 201)
-            })
-        }
-    }
     private fun everydayTools() {
         val editor = card()
         editor.addView(label(getString(R.string.tools_title), 25f, ink, true))
         editor.addView(label(getString(R.string.tools_intro), 14f, muted))
         editor.addView(action(R.string.examples_open, secondary = true) { page = 9; render(); scroll.smoothScrollTo(0, 0) })
-        fun selector(items: List<String>, selected: Int, onChange: (Int) -> Unit): Spinner = Spinner(this).apply {
+        fun selector(items: List<String>, selected: Int, onChange: (Int) -> Unit): Spinner = Spinner(this, Spinner.MODE_DIALOG).apply {
             adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, items)
             setSelection(selected); isEnabled = !busy
             onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
@@ -601,7 +535,7 @@ class MainActivity : Activity() {
         intro.addView(label(getString(R.string.examples_title), 25f, ink, true))
         intro.addView(label(getString(R.string.examples_intro), 14f, muted))
         intro.addView(action(R.string.examples_back, secondary = true) { page = 1; render() })
-        val chooser = Spinner(this).apply {
+        val chooser = Spinner(this, Spinner.MODE_DIALOG).apply {
             id = R.id.governance_example_selector
             adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, GovernanceExample.entries.map { it.title })
             setSelection(governanceExample.ordinal); isEnabled = !busy
@@ -636,7 +570,7 @@ class MainActivity : Activity() {
                 try {
                     val result = controller!!.activateExample(example)
                     ui {
-                        exampleActivated = example; everydayResult = null; memeCaptions = null; report = null; advisory = null
+                        exampleActivated = example; everydayResult = null; report = null; advisory = null
                         exampleMessage = "Signed example activated at revision ${result.revision}. Existing restrictions retained."
                     }
                 } catch (e: EdgeException) { ui { exampleMessage = "Activation denied: ${e.reason.name}. Current policy retained." } }
@@ -697,7 +631,7 @@ class MainActivity : Activity() {
         val guards = card()
         guards.addView(label(getString(R.string.authoring_guards), 18f, ink, true))
         field(guards, "ruleName", "Guardrail name", "My guardrail")
-        fun chooser(values: List<String>, selected: Int, changed: (Int) -> Unit): Spinner = Spinner(this).apply {
+        fun chooser(values: List<String>, selected: Int, changed: (Int) -> Unit): Spinner = Spinner(this, Spinner.MODE_DIALOG).apply {
             adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, values)
             setSelection(selected); isEnabled = !busy
             onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
@@ -820,31 +754,15 @@ class MainActivity : Activity() {
             finally { ui { busy = false; render() } }
         }
     }
-    private fun action(title: Int, enabled: Boolean = !busy && controller != null, secondary: Boolean = false, operation: () -> Unit): Button = Button(this).apply {
-        setText(title); isAllCaps = false; textSize = 13f; minHeight = dp(46); setPadding(dp(12), 0, dp(12), 0)
-        background = shape(if (secondary) Color.rgb(231, 240, 246) else ink, 10f)
-        setTextColor(if (secondary) ink else Color.WHITE); isEnabled = enabled; alpha = if (enabled) 1f else 0.5f
-        layoutParams = LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(10) }
-        setOnClickListener { operation() }
-    }
-    private fun card(): LinearLayout = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(18), dp(18), dp(18)); background = shape(Color.WHITE, 16f)
-        elevation = dp(1).toFloat(); layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(14) }
-        body.addView(this)
-    }
-    private fun label(value: String, size: Float, color: Int, bold: Boolean = false) = TextView(this).apply {
-        text = value; textSize = size; setTextColor(color); setLineSpacing(dp(3).toFloat(), 1f)
-        if (bold) setTypeface(typeface, Typeface.BOLD)
-        setPadding(0, dp(3), 0, dp(7))
-    }
-    private fun shape(color: Int, radius: Float) = GradientDrawable().apply { setColor(color); cornerRadius = dp(radius.toInt()).toFloat() }
-    private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
+    private fun action(title: Int, enabled: Boolean = !busy && controller != null, secondary: Boolean = false, operation: () -> Unit): Button =
+        style.button(getString(title), enabled, secondary, operation)
+    private fun card(): LinearLayout = style.card(body)
+    private fun label(value: String, size: Float, color: Int, bold: Boolean = false) = style.label(value, size, color, bold)
+    private fun shape(color: Int, radius: Float) = style.shape(color, radius)
+    private fun dp(value: Int) = style.dp(value)
     private fun ui(operation: () -> Unit) { runOnUiThread { if (!isDestroyed) operation() } }
     override fun onSaveInstanceState(outState: Bundle) {
-        outState.putString("memeIdea", memeIdea); outState.putInt("memeTemplate", memeTemplate)
-        outState.putString("exportTop", pendingMemeExport?.top); outState.putString("exportBottom", pendingMemeExport?.bottom)
-        outState.putInt("pendingMemeTemplate", pendingMemeTemplate)
-        outState.putString("modelChoice", modelChoice.name); outState.putString("importingModel", importingModel?.name); outState.putBoolean("useGpu", useGpu)
+        outState.putString("importingModel", importingModel?.name); outState.putBoolean("useGpu", useGpu)
         outState.putInt("page", page); outState.putString("scenario", scenario.name); super.onSaveInstanceState(outState)
     }
     override fun onDestroy() {

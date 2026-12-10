@@ -74,7 +74,7 @@
   <string name="source_title">Runnable integration source</string>
   <string name="source_description">ShowcaseAndroidFactory wires Keystore-backed policy verification, encrypted audit, guards, context and HostLocalProvider. ShowcaseController calls generate, updatePolicy and exportAudit. The source is part of the Federis-AI/federis-edge repository.</string>
   <string name="operation_failed">The showcase action failed. No unapproved output is shown. Check SDK initialization and storage.</string>
-  <string-array name="tabs"><item>Try SDK</item><item>Policy</item><item>Audit</item><item>Integration</item><item>Models</item><item>Memes</item><item>Tools</item></string-array>
+  <string-array name="tabs"><item>Try SDK</item><item>Policy</item><item>Audit</item><item>Integration</item><item>Models</item><item>Tools</item></string-array>
   <string-array name="scenario_names">
     <item>Approved completion</item><item>Input guard blocks</item><item>Email redaction</item><item>Output guard blocks</item><item>Purpose denied</item><item>Classification denied</item><item>Cloud blocked offline</item><item>Deadline exceeded</item><item>Cooperative cancellation</item><item>Preflight audit failure</item><item>Terminal audit failure</item><item>Input guard failure</item><item>Support purpose</item>
   </string-array>
@@ -95,37 +95,26 @@
   </string-array>
 
   <string name="models_title">Choose your on-device model.</string>
-  <string name="models_intro">Import a Gemma 4 E2B or E4B .litertlm file you obtained separately. Load explicitly on CPU or GPU. No weights are bundled; no automatic download or fallback. Startup tries imported models on CPU when memory permits, then available ML Kit in its optional variant. Select a model folder to enable discovery. Android may require a subfolder rather than Downloads itself. No automatic model download.</string>
+  <string name="models_intro">Run a LiteRT-LM (.litertlm) text model on this device. Nothing is bundled or downloaded automatically, and there is no cloud fallback.</string>
   <string name="use_gpu">Use GPU (device and model must support it)</string>
   <string name="imported_model">Imported: %1$d MiB
 SHA-256: %2$s</string>
-  <string name="import_model">Select model from Downloads or other files</string>
+  <string name="import_model">Import a .litertlm file</string>
   <string name="select_file">Select file</string>
-  <string name="load_model">Load selected Gemma model</string>
+  <string name="load_model">Load model</string>
   <string name="remove_model">Delete imported file</string>
-  <string name="unload_model">Unload active model</string>
+  <string name="unload_model">Unload</string>
   <string name="cancel_loading">Cancel model operation</string>
-  <string name="model_identity_notice">Select the matching Gemma 4 instruction-tuned LiteRT-LM model. GGUF, safetensors and older .task files are incompatible. The E2B/E4B label is your assertion; the import fingerprint detects later changes but does not prove origin. Confirm you have reviewed the exact model license. Import copies a large file into app-private storage.</string>
+  <string name="model_identity_notice">Select a LiteRT-LM .litertlm text model. GGUF, safetensors and older .task files are incompatible. The filename is not trusted as an identity; the import fingerprint detects later changes but does not prove origin. Confirm you have reviewed the exact model license. Import copies a large file into app-private storage.</string>
   <string name="nano_title">ML Kit · Gemini Nano</string>
-  <string name="nano_privacy">Optional ML Kit variant only. Enabling creates a Google client and checks AICore availability. Inference runs on-device; Google services may download configuration and report usage metrics under Google terms. The offline APK excludes ML Kit. Device support is checked at runtime; no automatic fallback.</string>
+  <string name="nano_privacy">Optional Gemini Nano build only (-PenableGeminiNano=true). Enabling creates a Google client and checks AICore availability. Inference runs on-device; Google services may download configuration and report usage metrics under Google terms. Builds without that switch contain no ML Kit code. Device support is checked at runtime; no automatic fallback.</string>
   <string name="check_nano">Check ML Kit availability</string>
   <string name="enable_nano">Enable and check</string>
   <string name="download_nano">Download Gemini Nano</string>
   <string name="load_nano">Use available Gemini Nano</string>
   <string name="nano_download_notice">Authorize Google AICore model provisioning using the network. This separate setup step may download large files. Requests are not sent to a cloud model. Inference remains blocked until the model reports available.</string>
-  <string name="meme_title">Turn an idea into a meme.</string>
-  <string name="meme_intro">Describe a relatable situation. Your loaded local AI writes two captions through Federis Edge; the app draws them on your chosen template. Save the PNG to share it. Use public, non-sensitive ideas.</string>
-  <string name="meme_load_first">Waiting for a model. Startup checks imported models and available ML Kit; see Models for loading status.</string>
-  <string name="meme_hint">Example: Monday morning before coffee</string>
-  <string name="meme_generate">Create meme with AI</string>
-  <string name="meme_save">Save meme as PNG</string>
-  <string name="meme_saved">Meme saved to your selected destination.</string>
-  <string name="meme_invalid_idea">Enter an idea of at most 1,200 UTF-8 bytes. Shorten your text and try again.</string>
-  <string name="meme_denied">Meme request denied: %1$s. No captions were delivered.</string>
-  <string name="meme_invalid_output">The model did not return two short captions in the requested format. Try again or simplify your idea.</string>
-  <string-array name="meme_templates"><item>Everyday smile</item><item>Cool reaction</item></string-array>
-  <string name="model_folder_notice">To use a downloaded .litertlm model, tap Select model from Downloads and choose the file itself. Android does not allow granting access to the entire Downloads folder. Folder discovery works with a separate folder you create for models.</string>
-  <string name="model_folder">Select model folder for automatic discovery</string>
+  <string name="model_folder_notice">A models folder is scanned at startup; a single .litertlm file in it is imported and loaded on CPU. Android cannot grant the whole Downloads folder, so use a subfolder or import the file directly.</string>
+  <string name="model_folder">Choose a models folder</string>
 
     <string name="authoring_open">Create policies and guardrails</string>
     <string name="authoring_title">Create governance</string>
@@ -142,7 +131,11 @@ SHA-256: %2$s</string>
     <string name="authoring_session">Demo signing on this device. Your custom policy and rules apply to this session; restarting the app restores the default demo policy. Production apps must use a trusted policy authority.</string>
     <string name="authoring_invalid_guard">Use a name of 1–60 characters and nonempty terms of at most 256 characters. A rule cannot duplicate a draft rule or redact text into another matching source.</string>
     <string name="authoring_invalid_policy">Check permissions, route IDs, numeric limits and lifetime. At least one purpose, classification and local route is required. The active policy has not changed.</string>
-    <string name="open_model_catalog">Find models on Hugging Face</string>
+    <string name="no_imported_model">No model file imported yet.</string>
+  <string name="add_model_title">Add a model</string>
+  <string name="add_model_intro">Find one that fits this device on Hugging Face, or import a file you already have.</string>
+  <string name="vector_title">Local vector database</string>
+  <string name="open_model_catalog">Find models on Hugging Face</string>
   <string name="tools_title">Everyday AI tools.</string>
   <string name="tools_intro">Choose a task, add your text and get a draft from your loaded local model. Use public or internal material permitted by your policy; avoid secrets and confidential information.</string>
   <string name="tools_example">Try an example</string>

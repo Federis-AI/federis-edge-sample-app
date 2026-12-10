@@ -32,10 +32,12 @@ androidx.vectordrawable:vectordrawable-animated:1.1.0
 androidx.vectordrawable:vectordrawable:1.1.0
 androidx.versionedparcelable:versionedparcelable:1.1.1
 androidx.viewpager:viewpager:1.0.0
-com.federis.edge:catalog:0.1.0-dev
-com.federis.edge:core:0.1.0-dev
-com.federis.edge:litert:0.1.0-litert0.18.0-dev
-com.federis.edge:platform:0.1.0-dev
+com.federis.edge:catalog:0.1.0-preview.5
+com.federis.edge:core:0.1.0-preview.5
+com.federis.edge:mlkit:0.1.0-preview.5
+com.federis.edge:platform:0.1.0-preview.5
+com.federis.edge:rag:0.1.0-preview.5
+com.federis.edge:vector:0.1.0-preview.5
 com.google.ai.edge.litertlm:litertlm-android:0.18.0
 com.google.android.datatransport:transport-api:2.2.1
 com.google.android.datatransport:transport-backend-cct:2.3.3
@@ -70,5 +72,3 @@ org.jetbrains.kotlinx:kotlinx-coroutines-guava:1.11.0
 org.jetbrains.kotlinx:kotlinx-coroutines-reactive:1.11.0
 org.jetbrains:annotations:23.0.0
 org.reactivestreams:reactive-streams:1.0.3
-com.federis.edge:rag:0.1.0-dev
-com.federis.edge:vector:0.1.0-dev

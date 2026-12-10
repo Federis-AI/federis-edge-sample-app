@@ -29,7 +29,16 @@ class ShowcaseUiChecks : Instrumentation() {
             success("Startup and real code snippets")
             check(texts().contains(targetContext.getString(R.string.models_title)))
             check(texts().any { it.contains("No model loaded") })
-            check(texts().contains("Not checked")); capture("01-model-settings"); success("Explicit runtime selection; no automatic ML Kit client")
+            // Nano card only in Gemini Nano builds; elsewhere it must be absent.
+            check(texts().contains("Not checked") == NanoFactory.included)
+            check(texts().contains(targetContext.getString(R.string.nano_title)) == NanoFactory.included)
+            runOnMainSync {
+                val buttons = views(activity.window.decorView).filterIsInstance<Button>()
+                fun enabled(id: Int) = buttons.first { it.text == targetContext.getString(id) }.isEnabled
+                // With no imported file and no active model, file and runtime actions are disabled.
+                check(!enabled(R.string.load_model) && !enabled(R.string.remove_model) && !enabled(R.string.unload_model))
+            }
+            capture("01-model-settings"); success("Explicit runtime selection; no automatic ML Kit client; Nano card only when included; empty-state actions disabled")
             click(R.string.open_vector_database)
             check(texts().contains("Local vector database"))
             check(texts().any { it.startsWith("No database opened.") })
@@ -37,10 +46,18 @@ class ShowcaseUiChecks : Instrumentation() {
             capture("14-vector-management"); success("Vector management opens without creating a database or running a model")
             clickText("Back to Models")
             click(R.string.open_model_catalog)
-            check(texts().contains("Find a model for this device"))
+            check(texts().contains(targetContext.getString(R.string.open_model_catalog)))
             check(texts().any { it.startsWith("No Hub requests made") })
-            clickText("Inspect device / refresh memory")
-            await { texts().any { it.startsWith("CPU:") && it.contains("RAM:") && it.contains("NPU:") } }
+            // Opening the screen reads local device facts automatically; search stays disabled until access is allowed.
+            await { texts().any { it.startsWith("CPU:") && it.contains("RAM:") } }
+            runOnMainSync { check(!views(activity.window.decorView).filterIsInstance<Button>().first { it.text == "Search Hugging Face" }.isEnabled) }
+            runOnMainSync {
+                val all = views(activity.window.decorView)
+                // No fixed default keyword; no Load all; Models tab stays highlighted.
+                check(all.filterIsInstance<android.widget.EditText>().any { it.hint?.startsWith("Search by name") == true && it.text.isEmpty() })
+                check(all.filterIsInstance<Button>().none { it.text.startsWith("Load all") })
+                check(all.filterIsInstance<Button>().single { it.text == targetContext.resources.getStringArray(R.array.tabs)[4] }.isSelected)
+            }
             if (probeHub) {
                 check(targetContext.checkSelfPermission(android.Manifest.permission.INTERNET) == android.content.pm.PackageManager.PERMISSION_GRANTED)
                 val page = kotlinx.coroutines.runBlocking {
@@ -53,6 +70,7 @@ class ShowcaseUiChecks : Instrumentation() {
                 println("PASS live phone Hugging Face SDK catalog: ${page.models.first().id}; no weights downloaded")
             }
             capture("09-model-catalog"); success("Model catalog profiles device without contacting Hub or downloading weights")
+            check(targetContext.resources.getStringArray(R.array.tabs).none { it == "Memes" })
             clickText("Back to Models")
             clickText(targetContext.resources.getStringArray(R.array.tabs)[0])
             choose(ShowcaseScenario.APPROVED); click(R.string.run_scenario); await { texts().contains("PROVIDER_UNAVAILABLE") }
@@ -86,15 +104,6 @@ class ShowcaseUiChecks : Instrumentation() {
             check(texts().none { it.contains("alice@example.com") }); capture("05-audit"); success("Metadata audit display")
             clickText(targetContext.resources.getStringArray(R.array.tabs)[3]); capture("06-integration"); success("Integration page")
             clickText(targetContext.resources.getStringArray(R.array.tabs)[5])
-            check(texts().contains(targetContext.getString(R.string.meme_load_first)))
-            runOnMainSync { check(views(activity.window.decorView).filterIsInstance<Button>().first { it.text == targetContext.getString(R.string.meme_generate) }.isEnabled.not()) }
-            val bitmap = MemeRenderer.render(MemeCaptions("W".repeat(80), "Monday needs coffee"), 0)
-            check(bitmap.width == 960 && bitmap.height == 960)
-            val png = java.io.ByteArrayOutputStream()
-            check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, png)); bitmap.recycle()
-            check(android.graphics.BitmapFactory.decodeByteArray(png.toByteArray(), 0, png.size()) != null)
-            capture("07-memes"); success("Meme screen blocks unloaded models and renders PNG")
-            clickText(targetContext.resources.getStringArray(R.array.tabs)[6])
             check(texts().contains(targetContext.getString(R.string.tools_title)))
             for (tool in EverydayTool.entries) {
                 runOnMainSync { activity.findViewById<Spinner>(R.id.everyday_tool_selector).setSelection(tool.ordinal) }

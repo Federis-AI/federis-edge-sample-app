@@ -6,8 +6,8 @@ import kotlinx.coroutines.sync.withLock
 
 /** Model identity is selected by the host, not inferred from an untrusted filename. */
 enum class DeviceModel(val route: String, val provider: String, val modelId: String) {
-    E2B("local", "gemma-e2b", "gemma-4-e2b-it"),
-    E4B("gemma-e4b", "gemma-e4b", "gemma-4-e4b-it"),
+    /** Any .litertlm file the user imports; one slot, identified by its recorded SHA-256, not its name. */
+    IMPORTED("local", "local-file", "imported-litertlm"),
     NANO("nano", "mlkit-nano", "gemini-nano-aicore"),
     CATALOG("catalog", "hf-unloaded", "hf-unloaded")
 }

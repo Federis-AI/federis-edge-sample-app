@@ -2,30 +2,17 @@
 
 Native app showing real governance around host-loaded local models. The Models screen opens first. No model weights, provider keys or scripted model are bundled. A fresh app denies inference until an actual model is loaded. Test-only deterministic adapters live in the JVM checks module.
 
-## Load Gemma 4
+## Load a local model
 
-Obtain the exact independently licensed instruction-tuned E2B/E4B **LiteRT-LM `.litertlm`** artifact from its model publisher. GGUF, safetensors and older MediaPipe `.task` files are incompatible. Do not distribute weights with this app without a separate exact-model review.
+Obtain an independently licensed **LiteRT-LM `.litertlm`** text model from its publisher, or download one in the online build through **Find models on Hugging Face**. GGUF, safetensors and older MediaPipe `.task` files are incompatible. Do not distribute weights with this app without a separate exact-model review.
 
-1. Open Models; select Gemma 4 E2B or E4B and CPU or GPU.
-2. Import the matching local file. Android copies it into private no-backup storage, displaying size and SHA-256. This label is user-asserted; the hash detects changes, not origin.
+1. Open Models; choose CPU or GPU.
+2. Import any `.litertlm` file into the single imported-model slot (route `local`); a new import replaces the previous one. Android copies it into private no-backup storage, displaying size and SHA-256. The filename is not trusted as an identity; the hash detects changes, not origin.
 3. Tap Load. The app verifies the stored fingerprint and initializes LiteRT-LM on a background thread. Unsupported files/backends and insufficient storage/memory fail; there is no automatic backend/model fallback.
 4. Open Try SDK, enter a request and Run through Federis Edge. Only approved buffered text is delivered, after output guards and terminal audit.
-5. Unload releases runtime resources; Delete removes the imported file. Startup tries imported models on CPU with a conservative memory reserve, preferring E2B, then E4B, then an already available ML Kit model in the optional variant. Native allocation failure can still occur despite the memory estimate. No model is downloaded automatically.
+5. Unload releases runtime resources; Delete removes the imported file. Startup tries the imported model on CPU with a conservative memory reserve, then an already available Gemini Nano model in a `-PenableGeminiNano=true` build. Native allocation failure can still occur despite the memory estimate. No model is downloaded automatically.
 
-Allow several gigabytes of storage and device-specific native memory headroom. E4B is heavier than E2B. Model import is bounded to 8 GiB and does not allocate the entire file in the Java heap. CPU uses four threads; context is capped at 4096 tokens, generated output at 256 tokens and 16 KiB, inference deadline at 120 seconds. Battery preflight requires at least 10%. Native deadlines/cleanup remain cooperative.
-
-## Create a meme
-
-1. Load a local model on **Models**, then open **Memes**.
-2. Describe a public, non-sensitive idea, such as “When the meeting could have been an email”. Choose **Everyday smile** or **Cool reaction**.
-3. Tap **Create meme with AI**. Federis Edge checks the full caption prompt and buffered output, including audit acknowledgement. Only approved, correctly formatted captions become a preview.
-4. Tap **Save meme as PNG** and select a destination. The exported 960 × 960 image can be shared from your files/photos app.
-
-AI generates the two captions; the app draws original illustrated templates locally. This feature does not generate images with an image model, download assets, or introduce cloud inference. Ideas are bounded to 1,200 UTF-8 bytes; rendered captions to 80 characters each (longer approved captions are shortened). Markdown wrappers, mixed-case labels and plain two-line answers are accepted. Invalid model formatting shows a retry message, without automatic retries. The feature inherits the current assistant/public policy, local route, guards, resource limits and cancellation. The literal showcase guards remain demonstration rules, not comprehensive moderation.
-
-Ideas and previews stay in the current activity; Android may temporarily retain the idea in saved activity state. Images are written only after the user selects an export destination, which may be a cloud-backed document provider selected by the user. Audit metadata excludes the idea/captions. Previously created previews are cleared before a new generation attempt. A loaded model is required again after activity recreation.
-
-Verification includes five JVM meme checks and an added native screen/PNG smoke check. Run `./gradlew verifySample` for JVM checks, packaging and lint; native smoke execution and actual caption quality require a connected device and separately provisioned model.
+Allow several gigabytes of storage and device-specific native memory headroom. Model import is bounded to 8 GiB and does not allocate the entire file in the Java heap. CPU uses four threads; context is capped at 4096 tokens, generated output at 256 tokens and 16 KiB, inference deadline at 120 seconds. Battery preflight requires at least 10%. Native deadlines/cleanup remain cooperative.
 
 ## Everyday AI tools
 
@@ -62,11 +49,14 @@ Open **Try policy and guardrail examples** from **Tools** or **Policy**. The gal
 
 Rules/restrictions accumulate for the current demo session and can affect other tools. Restart the app for a fresh demonstration policy; this is not a production policy reset mechanism. Existing signed expiry is retained when activating an example; an expired policy cannot be refreshed this way. Other active restrictions can also deny a sample. Output blocking with a real model is conditional on whether it emits the specified phrase; the deterministic candidate-output preview is not an execution token or proof of broad moderation. Literal redaction/blocking covers only these synthetic samples, not general PII/secret/safety detection.
 
-## Optional ML Kit
+## Optional Gemini Nano (ML Kit) and network
 
-The `offline` flavor excludes Google ML Kit and has no Internet permission. The optional `mlkit` flavor includes Prompt API under a user-approved sample-only license exception. SDK core/platform remain independent of Google model runtimes.
+Two independent build switches:
 
-When local startup loading cannot succeed, the optional ML Kit build automatically creates a client and checks availability, as configured for this sample. You can also check manually on Models. AICore reports available, downloadable, downloading or unavailable. Download is a separate confirmed provisioning action; inference never downloads a model implicitly. Tap Use available Gemini Nano only after it reports ready. No fallback occurs if AICore is unsupported. Local prompt/output processing does not mean Google services have no configuration/metrics traffic; see the screen disclosures and [Google terms](https://developers.google.com/ml-kit/terms).
+- **Gemini Nano** uses the optional SDK adapter `com.federis.edge:mlkit` (`GeminiNanoAdapter`, `GeminiNanoRuntime : ManagedLocalRuntime`), held out of the default community SDK build. It is excluded by default; opt in with `-PenableGeminiNano=true` (build the SDK bundle with `-PfederisGeminiNano=true` too). Without the switch the APK contains no ML Kit code and Nano shows as not included. Google ML Kit terms apply under the user-approved sample-only exception. The adapter adds no Internet permission.
+- **Network** is the `network` flavor: `offline` (default) declares no Internet permission; `online` adds it for the Hugging Face catalog/downloads after in-app opt-in. Local inference never needs network.
+
+When local startup loading cannot succeed, a Gemini Nano build automatically creates a client and checks availability, as configured for this sample. You can also check manually on Models. AICore reports available, downloadable, downloading or unavailable. Download is a separate confirmed provisioning action; inference never downloads a model implicitly. Tap Use available Gemini Nano only after it reports ready. No fallback occurs if AICore is unsupported. Local prompt/output processing does not mean Google services have no configuration/metrics traffic; see the screen disclosures and [Google terms](https://developers.google.com/ml-kit/terms).
 
 Gemini Nano is a system-managed model-family alias, not a pinned weight revision. This sample does not prove the exact AICore model's provenance or block system-service traffic. Production apps must account for those trust and network boundaries.
 
@@ -87,10 +77,11 @@ See [runtime license review](docs/licenses/device-runtimes.md) before building o
 Use JDK 17, Kotlin 2.4.0 (pinned), Android SDK 36 and the checked-in wrapper.
 
 ```sh
-./gradlew verifySample
-./gradlew :app:installMlkitDebug
-# Alternative with no Google client or Internet permission:
-./gradlew :app:installOfflineDebug
+./gradlew verifySample                                   # Nano excluded
+./gradlew -PenableGeminiNano=true verifySample           # Nano included
+./gradlew :app:installOfflineDebug                       # no Internet permission, no ML Kit
+./gradlew :app:installOnlineDebug                        # Internet for Hugging Face, no ML Kit
+./gradlew -PenableGeminiNano=true :app:installOnlineDebug # Internet + Gemini Nano
 ```
 
 Development APKs are version 0.3.0, debug signed. Model runtimes are optional and separately versioned; native redistribution review remains unresolved. Do not publish these APKs as a licensed production release.
@@ -98,34 +89,39 @@ Development APKs are version 0.3.0, debug signed. Model runtimes are optional an
 ## Workspace layout
 
 ```text
-ai_code/
-  federis_edge/                 SDK checkout (core/platform/cloud/litert + Swift)
-  federis_edge_sample_app/      this application
-    app/                       Android source, flavors and native instrumentation
-    checks/                    31 JVM checks against production app controller
-    docs/licenses/             sample runtime dependency inventory/exceptions
+federis-edge-community/         public community SDK source (Android packages/android + Swift)
+federis-edge-sample-app/        this application
+  app/                         Android source, flavors, native instrumentation and LiteRtRuntime adapter
+  checks/                      31 JVM checks against production app controller
+  docs/licenses/               sample runtime dependency inventory/exceptions
 ```
 
-The packaged SDK lives in this app’s `sdk/` folder and is resolved through its local Maven repository, with dependency metadata and SHA-256 checks. No SDK source checkout is needed to build. The sample APK paths are `app/build/outputs/apk/mlkit/debug/app-mlkit-debug.apk` and `app/build/outputs/apk/offline/debug/app-offline-debug.apk`. Package identity and version remain `com.federis.edge.sample` / 0.3.0, so installing an update preserves imported models and app data. A local Git repository tracks this project; no remote is configured yet.
+The app consumes the external Federis Edge Community SDK `0.1.0-preview.5` (`core`, `platform`, `catalog`, `rag`, `vector`) from a Maven repository outside this checkout; no SDK binaries are vendored. The sample APK paths are `app/build/outputs/apk/mlkit/debug/app-mlkit-debug.apk` and `app/build/outputs/apk/offline/debug/app-offline-debug.apk`. Package identity and version remain `com.federis.edge.sample` / 0.3.0, so installing an update preserves imported models and app data.
 
-## Packaged SDK
+## Community SDK and local runtime
 
-`./gradlew verifySample` verifies the SDK checksum inventory, runs 31 app checks against the binary core, builds debug/native-test APKs and minified release APKs for both flavors, and runs lint. The optional LiteRT AAR carries JNI/reflection consumer rules. R8 9.5.23 is pinned as a build tool to support Kotlin 2.4 metadata. Release APKs are unsigned development validation outputs; device tests and native redistribution license review are separate.
-
-To update the bundle from the SDK source checkout:
+Build the SDK bundle, then point the app at it:
 
 ```sh
-cd ../federis_edge
-python3 scripts/package_android_sdk.py --destination ../federis_edge_sample_app/sdk
-cd ../federis_edge_sample_app
-./gradlew --refresh-dependencies verifySample
+cd ../federis-edge-community/packages/android
+./gradlew -PfederisDeveloperPreview=true bundleSdk
+export FEDERIS_SDK_MAVEN_REPO="$PWD/build/developer-preview-5/sdk-bundle/maven"
+cd ../../../federis-edge-sample-app
+./gradlew verifySample
 ```
 
-The source checkout is needed only for this explicit update step, not for ordinary app builds.
+`-PfederisSdkMavenRepo=<path>` works instead of the environment variable. `./gradlew verifySample` checks that the app resolves exactly the preview.5 binary modules, runs 31 app checks, builds debug/native-test APKs and minified release APKs for both flavors, and runs lint. R8 9.5.23 is pinned as a build tool to support Kotlin 2.4 metadata. Release APKs are unsigned development validation outputs; device tests and native redistribution license review are separate.
+
+The community SDK bundles no inference engine. LiteRT-LM is connected in app code through the SDK runtime contracts:
+
+- `app/src/main/kotlin/com/federis/edge/LiteRtRuntime.kt` implements `LoadedDeviceRuntime` (a `ManagedLocalRuntime`, i.e. the SDK `LocalRuntime` plus `close()`) over `com.google.ai.edge.litertlm:litertlm-android:0.18.0`. It honours SDK cancellation and the signed byte/token limits, and writes output only to the SDK `OutputSink`.
+- Imported `.litertlm` file: `LiteRtRuntime.load(...)` is activated in `DeviceRuntimeRegistry`, whose `HostLocalProvider` per model is the only path the SDK uses to reach the engine.
+- Hugging Face catalog models: `LiteRtRuntime.loader(cacheDir)` is the `LocalModelLoader` passed to `ModelProvisioner.configureModel`, which checks device fit and the exact hash before loading.
+- `app/proguard-rules.pro` keeps `com.google.ai.edge.litertlm.**` for JNI/reflection in minified builds (previously a consumer rule of the private `litert` AAR).
 
 ### Automatic model discovery
 
-Use **Select model folder for automatic discovery** once to grant read access to a model directory. Android restricts the Downloads root; select a subfolder containing the models, or import each existing Downloads file individually. The app persists the read grant and recognizes only exact `gemma-4-E2B-it.litertlm` / `gemma-4-E4B-it.litertlm` filenames (host assertions, not provenance). Files are copied to private storage with bounds and fingerprints before use. Startup prefers imported E2B then E4B, requiring available memory of at least 1.5 times model size plus 1.5 GiB reserve and no low-memory flag. It then checks available ML Kit only in that build; no implicit provisioning or cloud inference. This automatic route choice is explicitly authorized for the sample, and every request still passes the governed pipeline.
+Use **Select model folder for automatic discovery** once to grant read access to a model directory. Android restricts the Downloads root; select a subfolder containing the models, or import each existing Downloads file individually. The app persists the read grant and imports a `.litertlm` file only when the folder holds exactly one (with several, choose one with **Select model from Downloads or other files**); filenames are not provenance. Files are copied to private storage with bounds and fingerprints before use. Startup loads the imported model, requiring available memory of at least 1.5 times model size plus 1.5 GiB reserve and no low-memory flag. It then checks available ML Kit only in that build; no implicit provisioning or cloud inference. This automatic route choice is explicitly authorized for the sample, and every request still passes the governed pipeline.
 
 ## Image-generation evaluation (pending)
 
@@ -139,7 +135,7 @@ Open Policy → Create policies and guardrails. Set permissions, local routes, l
 
 Models → Find models on Hugging Face opens hardware/RAM inspection, explicit Hub opt-in, device-candidate or broader Hub search, pagination, modalities/capabilities/sort, CPU/GPU/NPU selection and pinned artifact details. Review the publisher/base-model license for the exact revision/file before Download. Configure rechecks memory/integrity, loads the selected LiteRT file and activates a signed model-specific route, preserving guards, permissions, limits and expiry. A forbidden catalog route is not silently restored. No inference bypass or fallback is added.
 
-The offline flavor cannot contact the Hub; the mlkit flavor has Internet permission. Default runtime support is text-only CPU/GPU. NPU/chip-specific and other formats remain unsupported unless a separately reviewed host runtime verifies them. Memory fit is an estimate and GPU drivers still require testing. Gated models need host-resolved credentials; this sample embeds none. Downloaded files are cached, but custom model activation and list UI are session-owned; after restart, rediscover the pinned artifact to reuse a verified cache or use an explicit protected host configuration workflow. SDK docs/MODEL_CATALOG.md documents the public APIs.
+The offline flavor cannot contact the Hub; the online flavor has Internet permission. Default runtime support is text-only CPU/GPU. NPU/chip-specific and other formats remain unsupported unless a separately reviewed host runtime verifies them. Memory fit is an estimate and GPU drivers still require testing. Gated models need host-resolved credentials; this sample embeds none. Downloaded files are cached, but custom model activation and list UI are session-owned; after restart, rediscover the pinned artifact to reuse a verified cache or use an explicit protected host configuration workflow. SDK docs/MODEL_CATALOG.md documents the public APIs.
 
 ### Selecting models from Downloads
 
@@ -147,12 +143,12 @@ In Models, choose the matching Gemma model, then **Select model from Downloads o
 
 ### Hugging Face network access
 
-The ML Kit variant has Android Internet permission; local inference does not require network access. In **Models → Find models on Hugging Face**, tick **Allow contact with Hugging Face for catalog and downloads**, then tap **Search Hub**. Permission status is shown on this screen; Search is disabled until consent is selected. The offline variant intentionally cannot contact the Hub. Downloads require a separate review of the exact model license and artifact.
+The online flavor has Android Internet permission; local inference does not require network access. In **Models → Find models on Hugging Face**, tick **Allow contact with Hugging Face for catalog and downloads**, then tap **Search Hub**. Permission status is shown on this screen; Search is disabled until consent is selected. The offline variant intentionally cannot contact the Hub. Downloads require a separate review of the exact model license and artifact.
 
 ### Local RAG SDK integration
 
-The binary SDK bundle now includes `com.federis.edge:rag:0.1.0-dev` and the app resolves this optional module. See `sdk/docs/LOCAL_RAG.md` for governed document indexing, local embedding adapters and SLM retrieval-augmented answers. A host must supply actual licensed local embedding inference and authorized document text. This sample has no RAG screen or embedding weights configured; existing Gemma text-generation routes alone do not provide embedding vectors.
+The app resolves the optional community SDK module `com.federis.edge:rag:0.1.0-preview.5`. See the federis-edge-community documentation for governed document indexing, local embedding adapters and SLM retrieval-augmented answers. A host must supply actual licensed local embedding inference and authorized document text. This sample has no RAG screen or embedding weights configured; existing Gemma text-generation routes alone do not provide embedding vectors.
 
 ### Manage local vector storage
 
-Open **Models → Manage local vector database**. Explicitly install/open the app-private encrypted SQLite database, create an empty collection with the exact embedding provider/model IDs and dimensions, inspect counts, check integrity, compact or close it. Closing keeps data. Collection deletion and database/key uninstall require confirmation. This screen performs no inference or embedding-model download; use actual governed embedding/SLM adapters and authorized documents through the SDK for RAG. Its app-owned demonstration management authorizer must be replaced with authenticated ownership/admin rules in production. No RAG document-qa screen is claimed. See `sdk/docs/LOCAL_VECTOR_DATABASE.md`.
+Open **Models → Manage local vector database**. Explicitly install/open the app-private encrypted SQLite database, create an empty collection with the exact embedding provider/model IDs and dimensions, inspect counts, check integrity, compact or close it. Closing keeps data. Collection deletion and database/key uninstall require confirmation. This screen performs no inference or embedding-model download; use actual governed embedding/SLM adapters and authorized documents through the SDK for RAG. Its app-owned demonstration management authorizer must be replaced with authenticated ownership/admin rules in production. No RAG document-qa screen is claimed. See the federis-edge-community vector module documentation.

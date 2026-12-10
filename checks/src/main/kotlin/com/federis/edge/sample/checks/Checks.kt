@@ -172,54 +172,14 @@ fun main() = runBlocking {
         check(probe.calls.get() == 0 && !controller.currentPolicy().allowNetwork); controller.close()
     }
 
-    test("meme approved captions use governed provider and strict format") { f ->
-        val (controller, probe) = showcase(f, "TOP: Just one quick meeting\nBOTTOM: Three coffees later")
-        val result = MemeCreator.create(controller, "A meeting that never ends")
-        check(result == MemeResult.Ready(MemeCaptions("Just one quick meeting", "Three coffees later")))
-        check(probe.calls.get() == 1 && probe.lastInput!!.contains("A meeting that never ends"))
-        check(controller.auditRecords(true).last().stage == "terminal")
-        controller.close()
-    }
-    test("meme blocked input never reaches runtime") { f ->
-        val (controller, probe) = showcase(f, "TOP: Hidden\nBOTTOM: Hidden")
-        check(MemeCreator.create(controller, "demo-block-input") is MemeResult.Denied)
-        check(probe.calls.get() == 0); controller.close()
-    }
-    test("meme output and terminal audit denials expose no captions") { f ->
-        val (controller, probe) = showcase(f, "TOP: demo-restricted-output\nBOTTOM: Hidden")
-        check(MemeCreator.create(controller, "A coffee break") is MemeResult.Denied)
-        check(probe.calls.get() == 1)
-        controller.close()
-    }
-    test("meme terminal audit failure withholds valid captions") { f ->
-        val (controller, _) = showcase(f, "TOP: Morning\nBOTTOM: Coffee")
-        val report = controller.run(ShowcaseScenario.TERMINAL_AUDIT_FAILURE, MemeCreator.request("Coffee"))
-        check(MemeCreator.result(report.completion) == MemeResult.Denied(Reason.AUDIT_UNAVAILABLE.name))
-        controller.close()
-    }
-    test("meme malformed output and oversized Unicode input rejected") { _ ->
-        for (text in listOf("An explanation", "TOP: Fine\nBOTTOM: Fine\nExtra", "TOP: \nBOTTOM: Fine")) check(MemeCreator.parse(text) == null)
-        for (idea in listOf("", "界".repeat(401))) {
-            try { MemeCreator.request(idea); error("Invalid idea accepted") } catch (_: IllegalArgumentException) { }
-        }
-        check(MemeCreator.request("界".repeat(400)).prompt.toByteArray().size <= 2048)
-    }
-    test("meme accepts model formatting without bypassing approval") { _ ->
-        val expected = MemeCaptions("A meeting", "Could be email")
-        for (text in listOf("Here is your meme:\n\n**Top:** A meeting\n**Bottom:** Could be email",
-            "```text\nTOP: A meeting\n\nBOTTOM: Could be email\n```", "A meeting\nCould be email",
-            "1. Top: A meeting\n2. Bottom: Could be email")) check(MemeCreator.parse(text) == expected)
-        val long = MemeCreator.parse("TOP: ${"W".repeat(120)}\nBOTTOM: Fine")!!
-        check(long.top.length == 80 && long.top.endsWith("…"))
-        check(MemeCreator.parse("TOP: One\nTOP: Two\nBOTTOM: Three") == null)
-    }
     test("automatic model admission keeps memory reserve and exact identity") { _ ->
         val file = 2L * 1024 * 1024 * 1024
         check(AutoModelSelection.fits(file, file + file / 2 + AutoModelSelection.RESERVE_BYTES, false))
         check(!AutoModelSelection.fits(file, file, false))
         check(!AutoModelSelection.fits(file, Long.MAX_VALUE, true))
-        check(AutoModelSelection.identify("gemma-4-E2B-it.litertlm") == DeviceModel.E2B)
-        check(AutoModelSelection.identify("untrusted-model.litertlm") == null)
+        check(AutoModelSelection.identify("gemma-4-E2B-it.litertlm") == DeviceModel.IMPORTED)
+        check(AutoModelSelection.identify("Any-Model.LITERTLM") == DeviceModel.IMPORTED)
+        check(AutoModelSelection.identify("model.gguf") == null && AutoModelSelection.identify(".litertlm") == null)
     }
     test("everyday tools generate through real governance and selected options") { f ->
         val (controller, probe) = showcase(f, "Reviewed draft")
@@ -377,20 +337,20 @@ fun main() = runBlocking {
         val p = DeviceRuntimeRegistry.policy(1, System.currentTimeMillis())
         val sdk = f.sdk(policy = p, config = DeviceRuntimeRegistry.config(), providers = registry.providers(),
             guards = ShowcaseDefinition.guards(), context = ShowcaseDefinition.contexts())
-        registry.activate(DeviceModel.E2B, runtime("E2B"))
-        check((sdk.generate(Request("Hello", "assistant", "public")) as Completion.Approved).text == "E2B")
-        denied(sdk.generate(Request("Hello", "assistant", "public", DeviceModel.E4B.route)), Reason.PROVIDER_UNAVAILABLE)
+        registry.activate(DeviceModel.IMPORTED, runtime("IMPORTED"))
+        check((sdk.generate(Request("Hello", "assistant", "public")) as Completion.Approved).text == "IMPORTED")
+        denied(sdk.generate(Request("Hello", "assistant", "public", DeviceModel.CATALOG.route)), Reason.PROVIDER_UNAVAILABLE)
         check(probe.calls.get() == 1)
-        registry.activate(DeviceModel.E4B, runtime("E4B")); check(closes == 1)
+        registry.activate(DeviceModel.CATALOG, runtime("CATALOG")); check(closes == 1)
         denied(sdk.generate(Request("Hello", "assistant", "public")), Reason.PROVIDER_UNAVAILABLE)
-        check((sdk.generate(Request("Hello", "assistant", "public", DeviceModel.E4B.route)) as Completion.Approved).text == "E4B")
+        check((sdk.generate(Request("Hello", "assistant", "public", DeviceModel.CATALOG.route)) as Completion.Approved).text == "CATALOG")
         registry.unload(); check(closes == 2)
-        denied(sdk.generate(Request("Hello", "assistant", "public", DeviceModel.E4B.route)), Reason.PROVIDER_UNAVAILABLE)
+        denied(sdk.generate(Request("Hello", "assistant", "public", DeviceModel.CATALOG.route)), Reason.PROVIDER_UNAVAILABLE)
         check(probe.calls.get() == 2); sdk.close()
     }
     test("device guards and audit failures stop loaded runtime or delivery") { f ->
         val probe = RuntimeProbe(); val registry = DeviceRuntimeRegistry(probe)
-        registry.activate(DeviceModel.E2B, object : LoadedDeviceRuntime {
+        registry.activate(DeviceModel.IMPORTED, object : LoadedDeviceRuntime {
             override suspend fun generate(input: String, limits: Limits, output: OutputSink): Int { output.append("demo-restricted-output"); return 1 }
             override suspend fun close() = Unit
         })
