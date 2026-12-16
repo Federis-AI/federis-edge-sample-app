@@ -52,15 +52,15 @@ tasks.register("verifySampleRuntimeDependencies") {
 val verifyCommunitySdk = tasks.register("verifyCommunitySdk") {
     doLast {
         val geminiNano = providers.gradleProperty("enableGeminiNano").orNull == "true"
-        val expected = (setOf("core", "platform", "catalog", "rag", "vector") + if (geminiNano) setOf("mlkit") else emptySet()).map { "com.federis.edge:$it:0.1.0-preview.5" }.toSet()
+        val expected = (setOf("core", "platform", "catalog", "rag", "vector") + if (geminiNano) setOf("mlkit") else emptySet()).map { "com.federis.edge:$it:0.1.0" }.toSet()
         for (variant in listOf("offlineDebugRuntimeClasspath", "onlineDebugRuntimeClasspath")) {
             val sdkModules = project(":app").configurations.getByName(variant).incoming.resolutionResult.allComponents.mapNotNull {
                 val id = it.id
                 if (id is org.gradle.api.artifacts.component.ModuleComponentIdentifier && id.group == "com.federis.edge") "${id.group}:${id.module}:${id.version}" else null
             }.toSet()
-            check(sdkModules == expected) { "App must resolve exactly the external community SDK 0.1.0-preview.5 modules: $sdkModules" }
+            check(sdkModules == expected) { "App must resolve exactly the external community SDK 0.1.0 modules: $sdkModules" }
         }
-        println("PASS: app resolves external community SDK 0.1.0-preview.5 binary modules")
+        println("PASS: app resolves external community SDK 0.1.0 binary modules")
     }
 }
 subprojects {

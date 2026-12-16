@@ -1,5 +1,5 @@
 pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
-// Federis Edge Community SDK 0.1.0-preview.5 is built separately (federis-edge-community: packages/android, bundleSdk)
+// Federis Edge Community SDK 0.1.0 is built separately (federis-edge-community: packages/android, bundleSdk)
 // and consumed as an external Maven repository; no SDK binaries are vendored in this checkout.
 val sdkLocation = providers.gradleProperty("federisSdkMavenRepo").orElse(providers.environmentVariable("FEDERIS_SDK_MAVEN_REPO")).orNull
     ?: error("Set FEDERIS_SDK_MAVEN_REPO or -PfederisSdkMavenRepo to the federis-edge-community sdk-bundle/maven directory.")

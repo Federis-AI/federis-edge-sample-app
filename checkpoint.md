@@ -30,6 +30,13 @@
 
 ## Completed Work
 
+### 2026-12-16 — Update sample to 0.7.0, target SDK 0.1.0, and refresh governance/documentation on main
+- Goal: Align `main` with published community SDK `0.1.0` (`d6886ffafc9206df6bd9b8b801b322db3a0c0ad4`), bump sample version to `0.7.0` (`versionCode = 4`), add `CODE_OF_CONDUCT.md`, `CONTRIBUTING.md`, and root `SECURITY.md`, and update `README.md`, `LICENSING.md`, `THIRD_PARTY.md`, `third-party/README.md`, `docs/ARCHITECTURE.md`, `docs/SECURITY.md`, and `docs/ROADMAP.md`.
+- Status: Completed and verified on `main`.
+- Files touched: `app/build.gradle.kts`, `checks/build.gradle.kts`, `build.gradle.kts`, `settings.gradle.kts`, `docs/licenses/sample-runtime-coordinates.txt`, `release-policy.json`, `README.md`, `CODE_OF_CONDUCT.md`, `CONTRIBUTING.md`, `SECURITY.md`, `LICENSING.md`, `THIRD_PARTY.md`, `third-party/README.md`, `docs/ARCHITECTURE.md`, `docs/SECURITY.md`, `docs/ROADMAP.md`, `checkpoint.md`.
+- Verification: `./gradlew verifySample --console=plain` against external SDK `0.1.0` bundle PASSED (`verifyCommunitySdk`, `verifySampleRuntimeDependencies`, `40` checks in `:checks:run`, offline/online debug/androidTest/minified release builds, and lint; `BUILD SUCCESSFUL in 1m 29s`). Note: `-PenableGeminiNano=true` remains opt-in and requires optional `:mlkit` module from `feat/mlkit-gemini-nano-adapter`.
+
+
 ### 2026-12-10 — Consume community SDK 0.1.0-preview.5 with app-owned LiteRT LocalRuntime
 - Owner: Claude Code (branch feat/community-sdk-local-runtime, worktree federis-edge-sample-app-community-runtime; uncommitted per user instruction)
 - Goal: Replace bundled private SDK 0.1.0-dev (incl. com.federis.edge:litert) with external federis-edge-community 0.1.0-preview.5; configure LiteRT through SDK LocalRuntime/ManagedLocalRuntime/LocalModelLoader in app code.
